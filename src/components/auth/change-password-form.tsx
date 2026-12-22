@@ -11,25 +11,13 @@ interface ChangePasswordFormProps {
 
 const initialState: AuthActionState = {};
 
-export function ChangePasswordForm({ username, forced }: ChangePasswordFormProps) {
+export function ChangePasswordForm({ forced }: ChangePasswordFormProps) {
   const [state, formAction, isPending] = useActionState(changePasswordAction, initialState);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [clientError, setClientError] = useState<string | null>(null);
 
-  const hasMinLength = newPassword.length >= 12;
-  const classesCount = [
-    /[a-z]/.test(newPassword),
-    /[A-Z]/.test(newPassword),
-    /\d/.test(newPassword),
-    /[^a-zA-Z0-9]/.test(newPassword),
-  ].filter(Boolean).length;
-  const hasThreeClasses = classesCount >= 3;
-  const noCentreOrUser =
-    newPassword.length > 0 &&
-    !newPassword.toLowerCase().includes('solana') &&
-    (username.length < 3 || !newPassword.toLowerCase().includes(username.toLowerCase()));
   const matchesConfirm = newPassword.length > 0 && newPassword === confirmPassword;
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -113,9 +101,6 @@ export function ChangePasswordForm({ username, forced }: ChangePasswordFormProps
 
       <ul className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
         {[
-          { ok: hasMinLength, label: 'At least 12 characters' },
-          { ok: hasThreeClasses, label: 'At least 3 of: uppercase, lowercase, digit, symbol' },
-          { ok: noCentreOrUser, label: 'Does not contain your username or centre name' },
           { ok: matchesConfirm, label: 'Matches confirmation password' },
         ].map((rule) => (
           <li

@@ -2,7 +2,6 @@ import 'server-only';
 import crypto from 'node:crypto';
 import { hash as argon2Hash, verify as argon2Verify } from '@node-rs/argon2';
 import { ValidationError } from '@/domain/errors/DomainError';
-import { env } from '@/env';
 import { COMMON_PASSWORDS } from './common-passwords';
 
 const ARGON2_OPTIONS = {
@@ -21,30 +20,14 @@ export interface PasswordPolicyResult {
   errors: string[];
 }
 
-export function validatePasswordPolicy(
-  password: string,
-  username?: string,
-): PasswordPolicyResult {
+export function validatePasswordPolicy(password: string): PasswordPolicyResult {
   const errors: string[] = [];
-  const minLen = env.PASSWORD_MIN_LENGTH;
 
-  if (password.length < minLen) {
-    errors.push(`Password must be at least ${minLen} characters long.`);
+  if (password.length < 1) {
+    errors.push('Password is required.');
   }
   if (password.length > 128) {
     errors.push('Password must be at most 128 characters long.');
-  }
-
-  let classes = 0;
-  if (/[a-z]/.test(password)) classes += 1;
-  if (/[A-Z]/.test(password)) classes += 1;
-  if (/\d/.test(password)) classes += 1;
-  if (/[^a-zA-Z0-9]/.test(password)) classes += 1;
-
-  if (classes < 3) {
-    errors.push(
-      'Password must contain at least three of: lowercase, uppercase, digit, symbol.',
-    );
   }
 
   const lower = password.toLowerCase();
@@ -52,19 +35,11 @@ export function validatePasswordPolicy(
     errors.push('Password is too common. Choose a less predictable password.');
   }
 
-  if (lower.includes('solana')) {
-    errors.push('Password must not contain the centre name (solana).');
-  }
-
-  if (username && username.trim().length >= 3 && lower.includes(username.trim().toLowerCase())) {
-    errors.push('Password must not contain your username.');
-  }
-
   return { valid: errors.length === 0, errors };
 }
 
-export function assertPasswordPolicy(password: string, username?: string): void {
-  const result = validatePasswordPolicy(password, username);
+export function assertPasswordPolicy(password: string): void {
+  const result = validatePasswordPolicy(password);
   if (!result.valid) {
     throw new ValidationError(result.errors[0] ?? 'Password does not meet security policy.');
   }

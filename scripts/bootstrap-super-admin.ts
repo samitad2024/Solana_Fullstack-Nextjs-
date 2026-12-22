@@ -67,7 +67,7 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const policy = validatePasswordPolicy(password, username);
+  const policy = validatePasswordPolicy(password);
   if (!policy.valid) {
     console.error(`Password policy violation: ${policy.errors.join(' ')}`);
     process.exit(1);

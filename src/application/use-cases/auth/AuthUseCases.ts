@@ -222,7 +222,7 @@ export async function changeOwnPassword(params: {
     throw new ValidationError('New password must be different from your current password.');
   }
 
-  assertPasswordPolicy(params.newPassword, params.user.username);
+  assertPasswordPolicy(params.newPassword);
 
   const newHash = await hashPassword(params.newPassword);
 
