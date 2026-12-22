@@ -30,10 +30,6 @@ export function Header({ user, onOpenMobileNav }: HeaderProps) {
       </div>
 
       <div className="flex items-center gap-3">
-        <div className="text-right">
-          <p className="text-xs font-semibold text-slate-900">{user.fullName}</p>
-          <p className="font-mono text-[10px] text-slate-500">@{user.username}</p>
-        </div>
         <span
           className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wide ${user.role === 'SUPER_ADMIN'
               ? 'bg-slate-900 text-white'
