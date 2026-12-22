@@ -10,12 +10,16 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 function createPool(): Pool {
-  return new Pool({
+  const poolInstance = new Pool({
     connectionString: env.DATABASE_URL,
     max: 20,
     idleTimeoutMillis: 30_000,
-    connectionTimeoutMillis: 5_000,
+    connectionTimeoutMillis: 15_000,
   });
+  poolInstance.on('error', (err) => {
+    console.error('[pgPool]', err);
+  });
+  return poolInstance;
 }
 
 const pool = globalForPrisma.pgPool ?? createPool();

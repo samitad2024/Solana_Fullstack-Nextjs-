@@ -33,6 +33,8 @@ export function toActionError<T>(err: unknown): ActionResult<T> {
     };
   }
 
+  console.error('[ActionError]', err);
+
   return {
     ok: false,
     error: err instanceof Error ? err.message : 'An unexpected error occurred.',
