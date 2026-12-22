@@ -76,7 +76,7 @@ export const loginSchema = z
 export const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, 'Current password is required.').max(128),
-    newPassword: z.string().min(12, 'Password must be at least 12 characters.').max(128),
+    newPassword: z.string().min(1, 'New password is required.').max(128),
     confirmPassword: z.string().min(1, 'Password confirmation is required.').max(128),
   })
   .strict()
