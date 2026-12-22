@@ -129,9 +129,21 @@ export const registerStudentSchema = z
       .nullable()
       .transform((v) => (v && v.length > 0 ? v : null)),
     emergencyPhone: optionalEthiopianPhone,
-    program: z.string().trim().min(1, 'Program is required.').max(100),
+    program: z
+      .string()
+      .trim()
+      .max(100)
+      .optional()
+      .nullable()
+      .transform((v) => v ?? ''),
     machineryCategory: z.string().trim().min(1, 'Machinery category is required.').max(100),
-    licenseType: z.string().trim().min(1, 'License type is required.').max(50),
+    licenseType: z
+      .string()
+      .trim()
+      .max(50)
+      .optional()
+      .nullable()
+      .transform((v) => v ?? ''),
     totalFee: moneyString,
     initialPayment: initialPaymentSchema.optional(),
   })

@@ -363,6 +363,21 @@ describe('Zod Schemas (Section 11)', () => {
         },
       }).success,
     ).toBe(false);
+
+    const optionalFieldsParsed = registerStudentSchema.safeParse({
+      firstName: 'Abebe',
+      middleName: 'Kebede',
+      lastName: 'Tadesse',
+      gender: 'Male',
+      phone: '0912345678',
+      machineryCategory: 'Excavator',
+      totalFee: '50000',
+    });
+    expect(optionalFieldsParsed.success).toBe(true);
+    if (optionalFieldsParsed.success) {
+      expect(optionalFieldsParsed.data.program).toBe('');
+      expect(optionalFieldsParsed.data.licenseType).toBe('');
+    }
   });
 });
 

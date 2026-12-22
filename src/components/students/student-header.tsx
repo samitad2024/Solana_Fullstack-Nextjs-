@@ -55,8 +55,9 @@ export function StudentHeader({ student, role }: { student: Student; role: UserR
             <StatusPill status={student.status} />
           </div>
           <p className="mt-1 font-mono text-xs text-slate-500">
-            {student.studentId} · {student.machineryCategory} ({student.licenseType}) ·{' '}
-            {student.program}
+            {student.studentId} · {student.machineryCategory}
+            {student.licenseType ? ` (${student.licenseType})` : ''}
+            {student.program ? ` · ${student.program}` : ''}
           </p>
         </div>
 

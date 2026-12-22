@@ -32,9 +32,9 @@ export function RegisterStudentDialog({
     alternativePhone: '',
     emergencyContact: '',
     emergencyPhone: '',
-    program: 'Heavy Machinery Operator',
+    program: '',
     machineryCategory: 'Excavator',
-    licenseType: 'Level 3',
+    licenseType: '',
     totalFee: '',
     paidAmount: '',
     payerName: '',
@@ -207,21 +207,18 @@ export function RegisterStudentDialog({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">License Type *</label>
-                <select
+                <label className="block text-xs font-semibold text-slate-700">License Type</label>
+                <input
+                  placeholder="Optional (e.g. Level 3)"
                   value={form.licenseType}
                   onChange={(e) => setForm({ ...form, licenseType: e.target.value })}
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
-                >
-                  <option value="Level 2">Level 2</option>
-                  <option value="Level 3">Level 3</option>
-                  <option value="Level 4">Level 4</option>
-                </select>
+                />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Program *</label>
+                <label className="block text-xs font-semibold text-slate-700">Program</label>
                 <input
-                  required
+                  placeholder="Optional (e.g. Heavy Machinery Operator)"
                   value={form.program}
                   onChange={(e) => setForm({ ...form, program: e.target.value })}
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"

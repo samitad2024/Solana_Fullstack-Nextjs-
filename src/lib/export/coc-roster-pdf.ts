@@ -42,7 +42,7 @@ export async function generateCOCRosterPdf(payload: COCRosterPdfPayload): Promis
       getStudentFullName(c),
       c.phone,
       c.machineryCategory,
-      c.licenseType,
+      c.licenseType || '—',
       formatETB(c.remainingBalance),
     ]),
     styles: { fontSize: 8 },
