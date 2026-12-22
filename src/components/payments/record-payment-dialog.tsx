@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2, Upload, X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Student } from '@/domain/entities';
 import { getStudentFullName } from '@/domain/entities';
@@ -32,7 +32,6 @@ export function RecordPaymentDialog({
   const [paidAccount, setPaidAccount] = useState('');
   const [txNumber, setTxNumber] = useState('');
   const [paymentDate, setPaymentDate] = useState(todayDate);
-  const [proofFile, setProofFile] = useState<File | null>(null);
 
   if (!open || !student) return null;
 
@@ -57,9 +56,6 @@ export function RecordPaymentDialog({
     fd.set('paymentMethod', method);
     fd.set('transactionNumber', txNumber);
     fd.set('paymentDate', paymentDate);
-    if (proofFile) {
-      fd.set('proof', proofFile);
-    }
 
     startTransition(async () => {
       const res = await recordPaymentAction(fd);
@@ -215,21 +211,6 @@ export function RecordPaymentDialog({
                 onChange={(e) => setTxNumber(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-sm"
               />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-slate-700">
-                Payment Proof (JPEG, PNG, WebP, PDF · max 5 MB)
-              </label>
-              <label className="mt-1 flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-slate-300 px-3 py-2 text-xs text-slate-600 hover:bg-slate-50">
-                <Upload className="h-4 w-4" aria-hidden="true" />
-                <span>{proofFile ? `${proofFile.name} (${proofFile.size} bytes)` : 'Attach proof file'}</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,application/pdf"
-                  className="sr-only"
-                  onChange={(e) => setProofFile(e.target.files?.[0] ?? null)}
-                />
-              </label>
             </div>
           </div>
 
