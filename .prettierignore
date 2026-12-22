@@ -1,0 +1,6 @@
+_legacy/
+.next/
+node_modules/
+src/generated/
+coverage/
+

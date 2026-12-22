@@ -1,0 +1,61 @@
+import 'server-only';
+import {
+  GetAuditLogsUseCase,
+  GetCOCReadyReportUseCase,
+  GetPaymentsUseCase,
+  GetStudentsUseCase,
+  GetSystemStatsUseCase,
+  GetUsersUseCase,
+  ManageSubAdminUseCase,
+  PurgeCompletedCOCStudentsUseCase,
+  RecordPaymentUseCase,
+  RegisterStudentUseCase,
+  RejectPaymentUseCase,
+  ResetDatabaseUseCase,
+  UpdateStudentDetailsUseCase,
+  UpdateStudentStatusUseCase,
+  VerifyPaymentUseCase,
+} from '@/application';
+import { prisma } from './prisma/client';
+import { PrismaAuditLogRepository } from './prisma/AuditLogRepository';
+import { PrismaPaymentRepository } from './prisma/PaymentRepository';
+import { PrismaSequenceRepository } from './prisma/SequenceRepository';
+import { PrismaStudentRepository } from './prisma/StudentRepository';
+import { PrismaTransactionManager } from './prisma/TransactionManager';
+import { PrismaUserRepository } from './prisma/UserRepository';
+
+export function createContainer() {
+  const userRepo = new PrismaUserRepository(prisma);
+  const studentRepo = new PrismaStudentRepository(prisma);
+  const paymentRepo = new PrismaPaymentRepository(prisma);
+  const auditLogRepo = new PrismaAuditLogRepository(prisma);
+  const sequenceRepo = new PrismaSequenceRepository(prisma);
+  const txManager = new PrismaTransactionManager(prisma);
+
+  return {
+    userRepo,
+    studentRepo,
+    paymentRepo,
+    auditLogRepo,
+    sequenceRepo,
+    txManager,
+    registerStudent: new RegisterStudentUseCase(txManager),
+    getStudents: new GetStudentsUseCase(studentRepo, paymentRepo, sequenceRepo),
+    updateStudentDetails: new UpdateStudentDetailsUseCase(txManager),
+    updateStudentStatus: new UpdateStudentStatusUseCase(txManager),
+    purgeCompletedCOCStudents: new PurgeCompletedCOCStudentsUseCase(txManager),
+    recordPayment: new RecordPaymentUseCase(txManager),
+    verifyPayment: new VerifyPaymentUseCase(txManager),
+    rejectPayment: new RejectPaymentUseCase(txManager),
+    getPayments: new GetPaymentsUseCase(paymentRepo),
+    getSystemStats: new GetSystemStatsUseCase(prisma),
+    getCOCReadyReport: new GetCOCReadyReportUseCase(studentRepo, paymentRepo),
+    getAuditLogs: new GetAuditLogsUseCase(auditLogRepo),
+    getUsers: new GetUsersUseCase(userRepo),
+    manageSubAdmin: new ManageSubAdminUseCase(txManager),
+    resetDatabase: new ResetDatabaseUseCase(),
+  };
+}
+
+export type AppContainer = ReturnType<typeof createContainer>;
+

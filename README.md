@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Solana Machinery Rentals & License Center
 
-## Getting Started
+Production-grade full-stack **Next.js (App Router)** back-office system for heavy-machinery operator trainee registration, installment payment verification, and COC examination readiness (Bole Sub-City, Addis Ababa · `ETB` · `Africa/Addis_Ababa`).
 
-First, run the development server:
+## Architecture
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Clean Architecture** under `src/`:
+  - `src/domain/` — pure entities, `DomainError` hierarchy, `AccessPolicy` RBAC matrix, async repository ports.
+  - `src/application/` — 15+ async use cases, Zod `.strict()` schemas, inferred DTOs.
+  - `src/infrastructure/` — PostgreSQL/Prisma repositories, `PrismaTransactionManager`, Argon2id password hashing, DB-backed opaque sessions, `rate-limiter-flexible`, `StorageProvider` (`LocalDiskProvider` / `S3Provider`) with `file-type` + `sharp`.
+  - `src/server/` — `getSession`, `requireUser`, `requireCapability`, and Server Actions.
+  - `src/app/` — App Router pages, Route Handlers (`/api/v1/**`, `/api/health`), and Edge middleware.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Local Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Copy `.env.example` to `.env` and review values.
+2. Install dependencies:
+   ```bash
+   npm ci
+   ```
+3. Start PostgreSQL 16 + Adminer:
+   ```bash
+   npm run db:up
+   ```
+4. Apply database migrations:
+   ```bash
+   npm run db:migrate
+   ```
+5. Bootstrap the single Super Administrator (one-time):
+   ```bash
+   BOOTSTRAP_SUPER_ADMIN_USERNAME=superadmin \
+   BOOTSTRAP_SUPER_ADMIN_EMAIL=admin@solana.local \
+   BOOTSTRAP_SUPER_ADMIN_FULL_NAME="Super Administrator" \
+   BOOTSTRAP_SUPER_ADMIN_PASSWORD="YourStrongPassword123!" \
+   npm run bootstrap:super-admin
+   ```
+6. Start the development server:
+   ```bash
+   npm run dev
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Verification & Testing
 
-## Learn More
+- `npm run typecheck` — TypeScript strict check
+- `npm run lint` — ESLint
+- `npm run test:unit` — Vitest unit tests
+- `npm run test:integration` — Vitest integration tests against `solana_machinery_test`
+- `npm run verify` — runs all four checks above
+- `npm run build` — production Next.js build
 
-To learn more about Next.js, take a look at the following resources:
+## Backup & Restore Runbook
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Backup:**
+  ```bash
+  docker compose exec -T postgres pg_dump -U solana -Fc solana_machinery > backup_$(date +%F).dump
+  ```
+- **Restore:**
+  ```bash
+  docker compose exec -T postgres pg_restore -U solana -d solana_machinery --clean --if-exists < backup_YYYY-MM-DD.dump
+  ```

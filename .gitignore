@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/src/generated/prisma
+
+# legacy reference only (deleted at end of Phase 9)
+/_legacy/
+
+# local proof file storage (never under public/)
+/.storage/

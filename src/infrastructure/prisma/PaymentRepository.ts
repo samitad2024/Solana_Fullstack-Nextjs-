@@ -1,0 +1,340 @@
+import 'server-only';
+import {
+  Prisma,
+  type Payment as PrismaPayment,
+  type PaymentProof as PrismaPaymentProof,
+} from '@/generated/prisma/client';
+import type { Payment, PaymentProof, StudentSnapshot } from '@/domain/entities';
+import type {
+  CreatePaymentInput,
+  IPaymentRepository,
+  PaginatedResult,
+  PaymentFilterQuery,
+} from '@/domain/ports';
+import { formatAddisDate } from '@/lib/format/date';
+import { Money } from '@/lib/format/money';
+import { prisma, type PrismaClientOrTx } from './client';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type PaymentRowWithRelations = PrismaPayment & {
+  recorder?: { fullName: string } | null;
+  verifier?: { fullName: string } | null;
+  proofs?: PrismaPaymentProof[];
+};
+
+function mapProof(row: PrismaPaymentProof): PaymentProof {
+  return {
+    id: row.id,
+    paymentId: row.paymentId,
+    fileName: row.fileName,
+    fileType: row.fileType,
+    fileSize: row.fileSize,
+    checksumSha256: row.checksumSha256,
+    uploadedBy: row.uploadedBy,
+    uploadedAt: row.uploadedAt.toISOString(),
+  };
+}
+
+function mapSnapshot(raw: Prisma.JsonValue | null): StudentSnapshot | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj['studentId'] === 'string' &&
+    typeof obj['studentCode'] === 'string' &&
+    typeof obj['fullName'] === 'string'
+  ) {
+    return {
+      studentId: obj['studentId'],
+      studentCode: obj['studentCode'],
+      fullName: obj['fullName'],
+      machineryCategory: String(obj['machineryCategory'] ?? ''),
+      licenseType: String(obj['licenseType'] ?? ''),
+      program: String(obj['program'] ?? ''),
+    };
+  }
+  return null;
+}
+
+export function mapPayment(row: PaymentRowWithRelations): Payment {
+  const snapshot = mapSnapshot(row.studentSnapshot);
+  return {
+    id: row.id,
+    paymentId: row.paymentId,
+    studentId: row.studentId,
+    studentName: row.studentName ?? snapshot?.fullName ?? null,
+    studentCode: row.studentCode ?? snapshot?.studentCode ?? null,
+    machineryCategory: row.machineryCategory ?? snapshot?.machineryCategory ?? null,
+    paymentCategory: row.paymentCategory,
+    paidAmount: Money.fromPrisma(row.paidAmount),
+    remainingBalance: Money.fromPrisma(row.remainingBalance),
+    payerName: row.payerName,
+    paidAccount: row.paidAccount,
+    paymentMethod: row.paymentMethod,
+    transactionNumber: row.transactionNumber,
+    receiptNumber: row.receiptNumber,
+    paymentDate: formatAddisDate(row.paymentDate),
+    verificationStatus: row.verificationStatus,
+    rejectionReason: row.rejectionReason,
+    recordedBy: row.recordedBy,
+    recordedByName: row.recorder?.fullName ?? null,
+    verifiedBy: row.verifiedBy,
+    verifiedByName: row.verifier?.fullName ?? null,
+    verifiedAt: row.verifiedAt ? row.verifiedAt.toISOString() : null,
+    studentStatusAtDeletion: row.studentStatusAtDeletion,
+    studentSnapshot: snapshot,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+    proofs: (row.proofs ?? []).map(mapProof),
+  };
+}
+
+const paymentInclude = {
+  recorder: { select: { fullName: true } },
+  verifier: { select: { fullName: true } },
+  proofs: { orderBy: { uploadedAt: 'asc' as const } },
+};
+
+export class PrismaPaymentRepository implements IPaymentRepository {
+  constructor(private readonly db: PrismaClientOrTx = prisma) { }
+
+  async findAll(): Promise<Payment[]> {
+    const rows = await this.db.payment.findMany({
+      include: paymentInclude,
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map(mapPayment);
+  }
+
+  async findManyPaginated(query: PaymentFilterQuery): Promise<PaginatedResult<Payment>> {
+    const page = Math.max(1, query.page ?? 1);
+    const pageSize = Math.min(100, Math.max(1, query.pageSize ?? 25));
+    const skip = (page - 1) * pageSize;
+
+    const where: Prisma.PaymentWhereInput = {};
+
+    if (query.recordedBy) {
+      where.recordedBy = query.recordedBy;
+    }
+    if (query.verificationStatus && query.verificationStatus !== 'ALL') {
+      where.verificationStatus = query.verificationStatus;
+    }
+    if (query.method && query.method !== 'ALL') {
+      where.paymentMethod = query.method;
+    }
+    if (query.category && query.category !== 'ALL') {
+      where.paymentCategory = query.category;
+    }
+    if (query.studentId) {
+      where.studentId = query.studentId;
+    }
+    if (query.from || query.to) {
+      where.paymentDate = {
+        ...(query.from ? { gte: new Date(`${query.from}T00:00:00Z`) } : {}),
+        ...(query.to ? { lte: new Date(`${query.to}T23:59:59Z`) } : {}),
+      };
+    }
+
+    const [total, rows] = await Promise.all([
+      this.db.payment.count({ where }),
+      this.db.payment.findMany({
+        where,
+        include: paymentInclude,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: pageSize,
+      }),
+    ]);
+
+    return {
+      data: rows.map(mapPayment),
+      page,
+      pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    };
+  }
+
+  async findByIdOrCode(idOrCode: string): Promise<Payment | null> {
+    const trimmed = idOrCode.trim();
+    const row = await this.db.payment.findFirst({
+      where: UUID_REGEX.test(trimmed)
+        ? { id: trimmed }
+        : { paymentId: { equals: trimmed, mode: 'insensitive' } },
+      include: paymentInclude,
+    });
+    return row ? mapPayment(row) : null;
+  }
+
+  async findByStudentId(studentId: string): Promise<Payment[]> {
+    const rows = await this.db.payment.findMany({
+      where: { studentId },
+      include: paymentInclude,
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map(mapPayment);
+  }
+
+  async findByTransactionNumber(transactionNumber: string): Promise<Payment | null> {
+    const row = await this.db.payment.findUnique({
+      where: { transactionNumber: transactionNumber.trim() },
+      include: paymentInclude,
+    });
+    return row ? mapPayment(row) : null;
+  }
+
+  async findPending(recordedBy?: string): Promise<Payment[]> {
+    const rows = await this.db.payment.findMany({
+      where: {
+        verificationStatus: 'PENDING',
+        ...(recordedBy ? { recordedBy } : {}),
+      },
+      include: paymentInclude,
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map(mapPayment);
+  }
+
+  async create(input: CreatePaymentInput): Promise<Payment> {
+    const row = await this.db.payment.create({
+      data: {
+        paymentId: input.paymentId,
+        studentId: input.studentId,
+        studentName: input.studentName,
+        studentCode: input.studentCode,
+        machineryCategory: input.machineryCategory,
+        paymentCategory: input.paymentCategory,
+        paidAmount: new Prisma.Decimal(input.paidAmount),
+        remainingBalance: new Prisma.Decimal(input.remainingBalance),
+        payerName: input.payerName.trim(),
+        paidAccount: input.paidAccount.trim(),
+        paymentMethod: input.paymentMethod,
+        transactionNumber: input.transactionNumber.trim(),
+        receiptNumber: input.receiptNumber,
+        paymentDate: input.paymentDate,
+        verificationStatus: 'PENDING',
+        recordedBy: input.recordedBy,
+      },
+      include: paymentInclude,
+    });
+    return mapPayment(row);
+  }
+
+  async verifyIfPending(
+    id: string,
+    verifiedBy: string,
+    verifiedAt: Date,
+  ): Promise<Payment | null> {
+    const result = await this.db.payment.updateMany({
+      where: {
+        id,
+        verificationStatus: 'PENDING',
+      },
+      data: {
+        verificationStatus: 'VERIFIED',
+        verifiedBy,
+        verifiedAt,
+        rejectionReason: null,
+      },
+    });
+    if (result.count === 0) {
+      return null;
+    }
+    return this.findByIdOrCode(id);
+  }
+
+  async rejectIfPending(
+    id: string,
+    verifiedBy: string,
+    verifiedAt: Date,
+    reason: string,
+  ): Promise<Payment | null> {
+    const result = await this.db.payment.updateMany({
+      where: {
+        id,
+        verificationStatus: 'PENDING',
+      },
+      data: {
+        verificationStatus: 'REJECTED',
+        verifiedBy,
+        verifiedAt,
+        rejectionReason: reason.trim(),
+      },
+    });
+    if (result.count === 0) {
+      return null;
+    }
+    return this.findByIdOrCode(id);
+  }
+
+  async updateRemainingBalance(id: string, remainingBalance: string): Promise<void> {
+    await this.db.payment.update({
+      where: { id },
+      data: { remainingBalance: new Prisma.Decimal(remainingBalance) },
+    });
+  }
+
+  async updateMachineryCategoryByStudentId(
+    studentId: string,
+    machineryCategory: string,
+  ): Promise<void> {
+    await this.db.payment.updateMany({
+      where: { studentId },
+      data: { machineryCategory },
+    });
+  }
+
+  async detachFromPurgedStudent(studentId: string, snapshot: StudentSnapshot): Promise<number> {
+    const result = await this.db.payment.updateMany({
+      where: { studentId },
+      data: {
+        studentStatusAtDeletion: 'COC_COMPLETED',
+        studentSnapshot: snapshot as unknown as Prisma.InputJsonValue,
+        studentId: null,
+      },
+    });
+    return result.count;
+  }
+
+  async findProofById(proofId: string): Promise<PaymentProof | null> {
+    const row = await this.db.paymentProof.findUnique({ where: { id: proofId } });
+    return row ? mapProof(row) : null;
+  }
+
+  async findProofByChecksum(checksumSha256: string): Promise<PaymentProof | null> {
+    const row = await this.db.paymentProof.findFirst({
+      where: { checksumSha256 },
+    });
+    return row ? mapProof(row) : null;
+  }
+
+  async countProofsByPaymentId(paymentId: string): Promise<number> {
+    return this.db.paymentProof.count({ where: { paymentId } });
+  }
+
+  async createProof(input: {
+    paymentId: string;
+    fileName: string;
+    fileType: string;
+    fileSize: number;
+    storageKey: string;
+    checksumSha256: string;
+    uploadedBy: string;
+  }): Promise<PaymentProof> {
+    const row = await this.db.paymentProof.create({
+      data: {
+        paymentId: input.paymentId,
+        fileName: input.fileName,
+        fileType: input.fileType,
+        fileSize: input.fileSize,
+        storageKey: input.storageKey,
+        checksumSha256: input.checksumSha256,
+        uploadedBy: input.uploadedBy,
+      },
+    });
+    return mapProof(row);
+  }
+}
+
