@@ -372,11 +372,33 @@ describe('Zod Schemas (Section 11)', () => {
       phone: '0912345678',
       machineryCategory: 'Excavator',
       totalFee: '50000',
+      initialPayment: {
+        paidAmount: '10000',
+        payerName: 'Abebe',
+        paidAccount: '0912345678',
+        paymentMethod: 'CASH',
+        transactionNumber: '   ',
+      },
     });
     expect(optionalFieldsParsed.success).toBe(true);
     if (optionalFieldsParsed.success) {
       expect(optionalFieldsParsed.data.program).toBe('');
       expect(optionalFieldsParsed.data.licenseType).toBe('');
+      expect(optionalFieldsParsed.data.initialPayment?.transactionNumber).toBeNull();
+    }
+
+    const optionalRecordTx = recordPaymentSchema.safeParse({
+      studentId: 'SOL-2026-00001',
+      paymentCategory: 'SECOND_ROUND',
+      paidAmount: '1000',
+      payerName: 'Abebe',
+      paidAccount: '0911111111',
+      paymentMethod: 'CASH',
+      transactionNumber: null,
+    });
+    expect(optionalRecordTx.success).toBe(true);
+    if (optionalRecordTx.success) {
+      expect(optionalRecordTx.data.transactionNumber).toBeNull();
     }
   });
 });

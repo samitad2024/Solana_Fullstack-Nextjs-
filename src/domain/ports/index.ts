@@ -95,7 +95,15 @@ export interface StudentFilterQuery {
   category?: string;
   verificationStatus?: 'VERIFIED' | 'PENDING' | 'ALL';
   financialStatus?: 'FULLY_PAID' | 'UNPAID' | 'ALL';
-  sort?: 'registeredAt.asc' | 'registeredAt.desc' | 'name.asc' | 'name.desc' | 'balance.asc' | 'balance.desc' | 'status.asc' | 'status.desc';
+  sort?:
+    | 'registeredAt.asc'
+    | 'registeredAt.desc'
+    | 'name.asc'
+    | 'name.desc'
+    | 'balance.asc'
+    | 'balance.desc'
+    | 'status.asc'
+    | 'status.desc';
   page?: number;
   pageSize?: number;
 }
@@ -122,7 +130,7 @@ export interface CreatePaymentInput {
   payerName: string;
   paidAccount: string;
   paymentMethod: PaymentMethod;
-  transactionNumber: string;
+  transactionNumber: string | null;
   receiptNumber: string;
   paymentDate: Date;
   recordedBy: string;
@@ -148,11 +156,7 @@ export interface IPaymentRepository {
   findByTransactionNumber(transactionNumber: string): Promise<Payment | null>;
   findPending(recordedBy?: string): Promise<Payment[]>;
   create(input: CreatePaymentInput): Promise<Payment>;
-  verifyIfPending(
-    id: string,
-    verifiedBy: string,
-    verifiedAt: Date,
-  ): Promise<Payment | null>;
+  verifyIfPending(id: string, verifiedBy: string, verifiedAt: Date): Promise<Payment | null>;
   rejectIfPending(
     id: string,
     verifiedBy: string,
@@ -161,10 +165,7 @@ export interface IPaymentRepository {
   ): Promise<Payment | null>;
   updateRemainingBalance(id: string, remainingBalance: string): Promise<void>;
   updateMachineryCategoryByStudentId(studentId: string, machineryCategory: string): Promise<void>;
-  detachFromPurgedStudent(
-    studentId: string,
-    snapshot: StudentSnapshot,
-  ): Promise<number>;
+  detachFromPurgedStudent(studentId: string, snapshot: StudentSnapshot): Promise<number>;
   findProofById(proofId: string): Promise<PaymentProof | null>;
   findProofByChecksum(checksumSha256: string): Promise<PaymentProof | null>;
   countProofsByPaymentId(paymentId: string): Promise<number>;
@@ -227,4 +228,3 @@ export interface TransactionContext {
 export interface ITransactionManager {
   runInTransaction<T>(fn: (ctx: TransactionContext) => Promise<T>): Promise<T>;
 }
-

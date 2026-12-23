@@ -4,13 +4,7 @@
 export type PaymentCategory = 'FIRST_ROUND' | 'SECOND_ROUND' | 'EXAMINATION' | 'ADDITIONAL';
 
 export type PaymentMethod =
-  | 'CASH'
-  | 'TELEBIRR'
-  | 'CBE'
-  | 'AWASH'
-  | 'DASHEN'
-  | 'BANK_TRANSFER'
-  | 'OTHER';
+  'CASH' | 'TELEBIRR' | 'CBE' | 'AWASH' | 'DASHEN' | 'BANK_TRANSFER' | 'OTHER';
 
 export type VerificationStatus = 'PENDING' | 'VERIFIED' | 'REJECTED';
 
@@ -47,7 +41,7 @@ export interface Payment {
   payerName: string;
   paidAccount: string;
   paymentMethod: PaymentMethod;
-  transactionNumber: string;
+  transactionNumber: string | null;
   receiptNumber: string;
   paymentDate: string;
   verificationStatus: VerificationStatus;
@@ -67,4 +61,3 @@ export interface Payment {
 export function isBankPaymentMethod(method: PaymentMethod): boolean {
   return ['CBE', 'AWASH', 'DASHEN', 'BANK_TRANSFER'].includes(method);
 }
-

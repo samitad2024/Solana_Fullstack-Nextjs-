@@ -220,6 +220,30 @@ describe('§4 Student Use Cases Integration', () => {
     const seqAfter = await prisma.sequence.findMany();
     expect(seqAfter).toEqual(seqBefore);
     expect(await prisma.student.count()).toBe(1);
+
+    // Optional transaction number on initial payment (stored as null, allows multiple)
+    const noTx = await registerStudent.execute(
+      {
+        firstName: 'Chala',
+        middleName: 'Desta',
+        lastName: 'Bekele',
+        gender: 'Male',
+        phone: '+251912345670',
+        program: '',
+        machineryCategory: 'Excavator',
+        licenseType: '',
+        totalFee: 45000,
+        initialPayment: {
+          paidAmount: 15000,
+          payerName: 'Chala',
+          paidAccount: '0912345670',
+          paymentMethod: 'CASH',
+          transactionNumber: null,
+        },
+      },
+      actors.subAdminA,
+    );
+    expect(noTx.payment?.transactionNumber).toBeNull();
   });
 
   it('BE-4-30..38: UpdateStudentDetailsUseCase syncs machineryCategory and audits before/after', async () => {

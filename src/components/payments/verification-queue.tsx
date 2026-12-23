@@ -116,8 +116,9 @@ export function VerificationQueue({
                   <span className="font-mono text-xs text-slate-500">({p.studentCode ?? '—'})</span>
                 </p>
                 <p className="font-mono text-xs text-slate-600">
-                  {p.paymentMethod} · TX: {p.transactionNumber} · Date: {p.paymentDate} · Recorded
-                  by {p.recordedByName ?? 'Operator'}
+                  {p.paymentMethod}
+                  {p.transactionNumber ? ` · TX: ${p.transactionNumber}` : ''} · Date:{' '}
+                  {p.paymentDate} · Recorded by {p.recordedByName ?? 'Operator'}
                 </p>
               </div>
 
@@ -175,10 +176,11 @@ export function VerificationQueue({
         title={`Verify payment ${verifyTarget?.paymentId ?? ''}?`}
         description={
           verifyTarget
-            ? `${formatETB(verifyTarget.paidAmount)} will be applied to ${verifyTarget.studentName ?? 'trainee'} (${verifyTarget.studentCode ?? '—'}).${verifyTarget.recordedBy === currentUserId
-              ? ' Note: You recorded this payment yourself (self-verification will be flagged in the audit log).'
-              : ''
-            }`
+            ? `${formatETB(verifyTarget.paidAmount)} will be applied to ${verifyTarget.studentName ?? 'trainee'} (${verifyTarget.studentCode ?? '—'}).${
+                verifyTarget.recordedBy === currentUserId
+                  ? ' Note: You recorded this payment yourself (self-verification will be flagged in the audit log).'
+                  : ''
+              }`
             : ''
         }
         confirmLabel="Confirm Verify"
@@ -220,4 +222,3 @@ export function VerificationQueue({
     </div>
   );
 }
-

@@ -24,7 +24,7 @@ function formatAmountForMessage(amountFixed2: string): string {
 }
 
 export class RegisterStudentUseCase {
-  constructor(private readonly txManager: ITransactionManager) { }
+  constructor(private readonly txManager: ITransactionManager) {}
 
   public async execute(
     data: RegisterStudentDTO,
@@ -56,7 +56,9 @@ export class RegisterStudentUseCase {
 
     let totalFeeFixed: string;
     try {
-      const raw = String(data.totalFee ?? '').trim().replace(/,/g, '');
+      const raw = String(data.totalFee ?? '')
+        .trim()
+        .replace(/,/g, '');
       if (!raw || !/^\d+(\.\d{1,2})?$/.test(raw) || new Decimal(raw).lte(0)) {
         throw new Error('invalid');
       }
@@ -71,7 +73,9 @@ export class RegisterStudentUseCase {
     let initAmountFixed: string | undefined;
 
     if (hasInitialPayment && data.initialPayment) {
-      const rawInit = String(data.initialPayment.paidAmount ?? '').trim().replace(/,/g, '');
+      const rawInit = String(data.initialPayment.paidAmount ?? '')
+        .trim()
+        .replace(/,/g, '');
       if (!rawInit || !/^\d+(\.\d{1,2})?$/.test(rawInit) || new Decimal(rawInit).lte(0)) {
         throw new ValidationError(
           'Validation Error: Initial paid amount must be a positive number greater than 0 ETB.',
@@ -85,11 +89,6 @@ export class RegisterStudentUseCase {
         );
       }
 
-      if (!data.initialPayment.transactionNumber?.trim()) {
-        throw new ValidationError(
-          'Validation Error: Transaction / reference number is required for the initial payment.',
-        );
-      }
       if (!data.initialPayment.paidAccount?.trim()) {
         throw new ValidationError(
           'Validation Error: Paid account / sender phone number is required.',
@@ -102,12 +101,12 @@ export class RegisterStudentUseCase {
       }
     }
 
+    const trimmedTx = data.initialPayment?.transactionNumber?.trim() || null;
     const year = currentYearInAddis();
 
     try {
       return await this.txManager.runInTransaction(async (ctx) => {
-        if (hasInitialPayment && data.initialPayment) {
-          const trimmedTx = data.initialPayment.transactionNumber.trim();
+        if (hasInitialPayment && trimmedTx) {
           const existingTx = await ctx.paymentRepo.findByTransactionNumber(trimmedTx);
           if (existingTx) {
             throw new ConflictError(
@@ -159,7 +158,7 @@ export class RegisterStudentUseCase {
             payerName: data.initialPayment.payerName.trim(),
             paidAccount: data.initialPayment.paidAccount.trim(),
             paymentMethod: data.initialPayment.paymentMethod,
-            transactionNumber: data.initialPayment.transactionNumber.trim(),
+            transactionNumber: trimmedTx,
             receiptNumber,
             paymentDate: new Date(`${dateStr}T00:00:00Z`),
             recordedBy: actor.id,
@@ -182,9 +181,9 @@ export class RegisterStudentUseCase {
             totalFee: createdStudent.totalFee,
             ...(initialPaymentRecord
               ? {
-                initialPaymentId: initialPaymentRecord.paymentId,
-                initialAmount: initialPaymentRecord.paidAmount,
-              }
+                  initialPaymentId: initialPaymentRecord.paymentId,
+                  initialAmount: initialPaymentRecord.paidAmount,
+                }
               : {}),
           },
           ipAddress: meta?.ipAddress ?? null,
@@ -198,13 +197,10 @@ export class RegisterStudentUseCase {
         };
       });
     } catch (err) {
-      if (isPrismaUniqueViolation(err, 'transaction_number') && data.initialPayment) {
-        throw new ConflictError(
-          `Duplicate Transaction Number: "${data.initialPayment.transactionNumber.trim()}" already exists.`,
-        );
+      if (isPrismaUniqueViolation(err, 'transaction_number') && trimmedTx) {
+        throw new ConflictError(`Duplicate Transaction Number: "${trimmedTx}" already exists.`);
       }
       throw err;
     }
   }
 }
-

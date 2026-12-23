@@ -18,7 +18,7 @@ export interface InitialPaymentDTO {
   payerName: string;
   paidAccount: string;
   paymentMethod: PaymentMethod;
-  transactionNumber: string;
+  transactionNumber?: string | null | undefined;
   paymentDate?: string | undefined;
 }
 
@@ -45,7 +45,7 @@ export interface RecordPaymentDTO {
   payerName: string;
   paidAccount: string;
   paymentMethod: PaymentMethod;
-  transactionNumber: string;
+  transactionNumber?: string | null | undefined;
   paymentDate?: string | undefined;
 }
 
@@ -56,14 +56,14 @@ export interface StudentFiltersDTO {
   verificationStatus?: 'VERIFIED' | 'PENDING' | 'ALL';
   financialStatus?: 'FULLY_PAID' | 'UNPAID' | 'ALL';
   sort?:
-  | 'registeredAt.asc'
-  | 'registeredAt.desc'
-  | 'name.asc'
-  | 'name.desc'
-  | 'balance.asc'
-  | 'balance.desc'
-  | 'status.asc'
-  | 'status.desc';
+    | 'registeredAt.asc'
+    | 'registeredAt.desc'
+    | 'name.asc'
+    | 'name.desc'
+    | 'balance.asc'
+    | 'balance.desc'
+    | 'status.asc'
+    | 'status.desc';
   page?: number;
   pageSize?: number;
 }
@@ -78,4 +78,3 @@ export type StudentFiltersQueryDTO = z.infer<typeof studentFiltersSchema>;
 export type PaymentFiltersDTO = z.infer<typeof paymentFiltersSchema>;
 export type COCReportFiltersDTO = z.infer<typeof cocReportFiltersSchema>;
 export type AuditFiltersDTO = z.infer<typeof auditFiltersSchema>;
-
