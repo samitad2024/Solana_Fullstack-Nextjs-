@@ -117,6 +117,14 @@ export function StudentEditForm({ student }: { student: Student }) {
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
           />
         </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-700">Program</label>
+          <input
+            value={form.program}
+            onChange={(e) => setForm({ ...form, program: e.target.value })}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+          />
+        </div>
       </div>
     </form>
   );

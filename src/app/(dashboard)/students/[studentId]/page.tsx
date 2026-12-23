@@ -15,6 +15,7 @@ export default async function StudentDetailPage({
 }: {
   params: Promise<{ studentId: string }>;
 }) {
+  await io();
   const session = await getSession();
   if (!session) return null;
 
@@ -24,8 +25,6 @@ export default async function StudentDetailPage({
   if (!student) {
     notFound();
   }
-
-  await io();
 
   return (
     <div className="space-y-6">

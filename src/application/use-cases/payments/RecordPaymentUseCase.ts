@@ -2,7 +2,12 @@ import 'server-only';
 import Decimal from 'decimal.js-light';
 import type { Payment, User } from '@/domain/entities';
 import { getStudentFullName } from '@/domain/entities';
-import { ConflictError, NotFoundError, ValidationError } from '@/domain/errors/DomainError';
+import {
+  ConflictError,
+  InvalidStateError,
+  NotFoundError,
+  ValidationError,
+} from '@/domain/errors/DomainError';
 import { assertPermission } from '@/domain/policies/AccessPolicy';
 import type { ITransactionManager } from '@/domain/ports';
 import { currentYearInAddis, formatAddisDate, todayInAddis } from '@/lib/format/date';
@@ -72,6 +77,12 @@ export class RecordPaymentUseCase {
         if (!student) {
           throw new NotFoundError(
             `Validation Error: Student record "${data.studentId}" not found in database.`,
+          );
+        }
+
+        if (student.status === 'CANCELLED' || student.status === 'ARCHIVED') {
+          throw new InvalidStateError(
+            `Cannot record payment for a ${student.status.toLowerCase()} trainee (${student.studentId}). Reactivate the trainee first.`,
           );
         }
 

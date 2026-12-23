@@ -6,6 +6,7 @@ import { ChevronDown, ChevronRight, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AuditLog } from '@/domain/entities';
 import { downloadCsvFile } from '@/lib/export/csv';
+import { logExportAction } from '@/server/actions/report-actions';
 
 export function AuditTrailView({
   logs,
@@ -21,7 +22,16 @@ export function AuditTrailView({
   const router = useRouter();
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  function handleExportCsv() {
+  async function handleExportCsv() {
+    const auditRes = await logExportAction('AUDIT', {
+      page,
+      rowCount: logs.length,
+    });
+    if (!auditRes.ok) {
+      toast.error(auditRes.error);
+      return;
+    }
+
     downloadCsvFile(
       `audit-logs-${new Date().toISOString().slice(0, 10)}.csv`,
       ['Timestamp', 'Actor', 'Action', 'Entity', 'Entity ID', 'IP', 'Request ID'],

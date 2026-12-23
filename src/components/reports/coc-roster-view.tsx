@@ -8,6 +8,7 @@ import type { Student } from '@/domain/entities';
 import { getStudentFullName } from '@/domain/entities';
 import { generateCOCRosterPdf } from '@/lib/export/coc-roster-pdf';
 import { formatETB } from '@/lib/format/money';
+import { logExportAction } from '@/server/actions/report-actions';
 import { archiveStudentsAction } from '@/server/actions/student-actions';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
@@ -17,6 +18,7 @@ interface COCRosterViewProps {
   toDate: string;
   category: string;
   generatedBy: string;
+  filterError?: string | null;
 }
 
 export function COCRosterView({
@@ -25,12 +27,17 @@ export function COCRosterView({
   toDate,
   category,
   generatedBy,
+  filterError = null,
 }: COCRosterViewProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [archiveNote, setArchiveNote] = useState('');
+
+  const [filterFrom, setFilterFrom] = useState(fromDate);
+  const [filterTo, setFilterTo] = useState(toDate);
+  const [filterCategory, setFilterCategory] = useState(category || 'ALL');
 
   const selectedCandidates = candidates.filter((c) => selectedIds.includes(c.id));
 
@@ -44,7 +51,32 @@ export function COCRosterView({
     );
   }
 
+  function handleApplyFilter(e: React.FormEvent) {
+    e.preventDefault();
+    if (filterFrom && filterTo && filterFrom > filterTo) {
+      toast.error('From date cannot be after To date.');
+      return;
+    }
+    const sp = new URLSearchParams();
+    if (filterFrom) sp.set('fromDate', filterFrom);
+    if (filterTo) sp.set('toDate', filterTo);
+    if (filterCategory && filterCategory !== 'ALL') sp.set('category', filterCategory);
+    const qs = sp.toString();
+    router.replace(qs ? `/reports/coc-roster?${qs}` : '/reports/coc-roster');
+  }
+
   async function handleDownloadPdf() {
+    const auditRes = await logExportAction('COC_ROSTER', {
+      fromDate: fromDate || null,
+      toDate: toDate || null,
+      category: category || 'ALL',
+      candidateCount: candidates.length,
+    });
+    if (!auditRes.ok) {
+      toast.error(auditRes.error);
+      return;
+    }
+
     await generateCOCRosterPdf({
       organization: 'Solana Machinery Rentals and License Center',
       reportTitle: 'Official Candidate Roster - COC Ready Evaluation',
@@ -114,6 +146,72 @@ export function COCRosterView({
           </button>
         </div>
       </div>
+
+      {filterError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700"
+        >
+          {filterError}
+        </div>
+      )}
+
+      <form onSubmit={handleApplyFilter} className="card-minimal flex flex-wrap items-end gap-3 p-4">
+        <div>
+          <label className="block text-xs font-semibold text-slate-700">COC From</label>
+          <input
+            type="date"
+            value={filterFrom}
+            onChange={(e) => setFilterFrom(e.target.value)}
+            className="mt-1 rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-xs"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-700">COC To</label>
+          <input
+            type="date"
+            value={filterTo}
+            onChange={(e) => setFilterTo(e.target.value)}
+            className="mt-1 rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-xs"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-700">Category</label>
+          <select
+            value={filterCategory}
+            onChange={(e) => setFilterCategory(e.target.value)}
+            className="mt-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium"
+          >
+            <option value="ALL">All Categories</option>
+            <option value="Excavator">Excavator</option>
+            <option value="Bulldozer">Bulldozer</option>
+            <option value="Wheel Loader">Wheel Loader</option>
+            <option value="Crane">Crane</option>
+            <option value="Grader">Grader</option>
+            <option value="Forklift">Forklift</option>
+          </select>
+        </div>
+        <button
+          type="submit"
+          className="rounded-lg bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+        >
+          Apply
+        </button>
+        {(fromDate || toDate || (category && category !== 'ALL')) && (
+          <button
+            type="button"
+            onClick={() => {
+              setFilterFrom('');
+              setFilterTo('');
+              setFilterCategory('ALL');
+              router.replace('/reports/coc-roster');
+            }}
+            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Reset
+          </button>
+        )}
+      </form>
 
       <div className="card-minimal overflow-x-auto">
         <table className="w-full text-left text-xs">

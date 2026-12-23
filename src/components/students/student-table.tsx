@@ -132,6 +132,44 @@ export function StudentTable({
           <option value="FULLY_PAID">Fully Paid</option>
           <option value="UNPAID">Unpaid</option>
         </select>
+        <select
+          aria-label="Filter by category"
+          value={searchParams.get('category') ?? 'ALL'}
+          onChange={(e) => updateParam('category', e.target.value)}
+          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium"
+        >
+          <option value="ALL">All Categories</option>
+          <option value="Excavator">Excavator</option>
+          <option value="Bulldozer">Bulldozer</option>
+          <option value="Wheel Loader">Wheel Loader</option>
+          <option value="Crane">Crane</option>
+          <option value="Grader">Grader</option>
+          <option value="Forklift">Forklift</option>
+        </select>
+        <select
+          aria-label="Filter by payment verification"
+          value={searchParams.get('verificationStatus') ?? 'ALL'}
+          onChange={(e) => updateParam('verificationStatus', e.target.value)}
+          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium"
+        >
+          <option value="ALL">All Payment States</option>
+          <option value="VERIFIED">Has Verified Payment</option>
+          <option value="PENDING">Has Pending Payment</option>
+        </select>
+        <select
+          aria-label="Sort trainees"
+          value={searchParams.get('sort') ?? 'registeredAt.desc'}
+          onChange={(e) => updateParam('sort', e.target.value)}
+          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium"
+        >
+          <option value="registeredAt.desc">Newest Registered</option>
+          <option value="registeredAt.asc">Oldest Registered</option>
+          <option value="name.asc">Name (A–Z)</option>
+          <option value="name.desc">Name (Z–A)</option>
+          <option value="balance.desc">Highest Remaining</option>
+          <option value="balance.asc">Lowest Remaining</option>
+          <option value="status.asc">Status</option>
+        </select>
       </div>
 
       {students.length === 0 ? (
@@ -199,8 +237,14 @@ export function StudentTable({
                     <td className="px-4 py-3 text-right">
                       <button
                         type="button"
+                        disabled={s.status === 'CANCELLED' || s.status === 'ARCHIVED'}
+                        title={
+                          s.status === 'CANCELLED' || s.status === 'ARCHIVED'
+                            ? `Payments disabled for ${s.status.toLowerCase()} trainees`
+                            : undefined
+                        }
                         onClick={() => setPaymentStudent(s)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <Wallet className="h-3 w-3" aria-hidden="true" />
                         <span>Pay</span>
@@ -230,8 +274,9 @@ export function StudentTable({
                 </div>
                 <button
                   type="button"
+                  disabled={s.status === 'CANCELLED' || s.status === 'ARCHIVED'}
                   onClick={() => setPaymentStudent(s)}
-                  className="min-h-[44px] w-full rounded-lg border border-slate-200 font-semibold text-slate-700"
+                  className="min-h-[44px] w-full rounded-lg border border-slate-200 font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Record payment
                 </button>

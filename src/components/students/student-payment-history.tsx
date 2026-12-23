@@ -25,6 +25,7 @@ export function StudentPaymentHistory({
   const [recordOpen, setRecordOpen] = useState(false);
 
   const payments = student.payments ?? [];
+  const canRecordPayment = student.status === 'ACTIVE' || student.status === 'COC_READY';
 
   return (
     <section className="card-minimal overflow-hidden">
@@ -32,8 +33,14 @@ export function StudentPaymentHistory({
         <h2 className="text-sm font-bold text-slate-900">Payment History</h2>
         <button
           type="button"
+          disabled={!canRecordPayment}
+          title={
+            canRecordPayment
+              ? undefined
+              : `Payments cannot be recorded for ${student.status.toLowerCase()} trainees.`
+          }
           onClick={() => setRecordOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Record payment</span>

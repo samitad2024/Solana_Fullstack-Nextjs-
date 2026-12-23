@@ -2,12 +2,13 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Copy, KeyRound, Shield, UserCheck, UserPlus, UserX } from 'lucide-react';
+import { Copy, KeyRound, Shield, Trash2, UserCheck, UserPlus, UserX } from 'lucide-react';
 import { toast } from 'sonner';
 import type { User } from '@/domain/entities';
 import {
   createSubAdminAction,
   deactivateSubAdminAction,
+  deleteSubAdminAction,
   reactivateSubAdminAction,
   resetSubAdminPasswordAction,
 } from '@/server/actions/user-actions';
@@ -30,6 +31,7 @@ export function UserManagementView({
     password: string;
   } | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<User | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
 
   const activeSubCount = subAdmins.filter((u) => u.isActive).length;
   const atLimit = activeSubCount >= maxSubAdmins;
@@ -75,6 +77,27 @@ export function UserManagementView({
         return;
       }
       toast.success(`${user.username} reactivated.`);
+      router.refresh();
+    });
+  }
+
+  function handleDeleteConfirm() {
+    if (!deleteTarget) return;
+    const target = deleteTarget;
+    setDeleteTarget(null);
+    startTransition(async () => {
+      const res = await deleteSubAdminAction(target.id);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      if (res.data.mode === 'soft') {
+        toast.success(
+          `${target.username} has recorded transactions and was deactivated instead of deleted to preserve the financial audit trail.`,
+        );
+      } else {
+        toast.success(`${target.username} permanently deleted.`);
+      }
       router.refresh();
     });
   }
@@ -207,6 +230,15 @@ export function UserManagementView({
                     <span>Reactivate</span>
                   </button>
                 )}
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => setDeleteTarget(u)}
+                  className="inline-flex items-center gap-1 rounded border border-slate-200 px-2.5 py-1 font-semibold text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                >
+                  <Trash2 className="h-3 w-3" aria-hidden="true" />
+                  <span>Delete</span>
+                </button>
               </div>
             </div>
           ))
@@ -222,6 +254,17 @@ export function UserManagementView({
         isPending={isPending}
         onConfirm={handleDeactivateConfirm}
         onCancel={() => setDeactivateTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={`Delete ${deleteTarget?.username ?? ''}?`}
+        description="If this sub-admin has authored students or payments, their account will be deactivated instead of deleted to preserve the financial audit trail."
+        confirmLabel="Confirm Delete"
+        variant="destructive"
+        isPending={isPending}
+        onConfirm={handleDeleteConfirm}
+        onCancel={() => setDeleteTarget(null)}
       />
 
       {tempPasswordModal && (

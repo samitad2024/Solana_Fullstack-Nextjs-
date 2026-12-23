@@ -21,13 +21,17 @@ export default async function DashboardPage() {
   const monthlySeries: RevenuePoint[] = [];
   if (isSuperAdmin) {
     const rows = await prisma.$queryRaw<Array<{ month: string; total: string }>>`
-      SELECT to_char(date_trunc('month', payment_date), 'YYYY-MM') AS month,
-             COALESCE(SUM(paid_amount), 0)::text AS total
-      FROM payments
-      WHERE verification_status = 'VERIFIED'
-      GROUP BY 1
-      ORDER BY 1 ASC
-      LIMIT 12
+      SELECT month, total
+      FROM (
+        SELECT to_char(date_trunc('month', payment_date), 'YYYY-MM') AS month,
+               COALESCE(SUM(paid_amount), 0)::text AS total
+        FROM payments
+        WHERE verification_status = 'VERIFIED'
+        GROUP BY 1
+        ORDER BY 1 DESC
+        LIMIT 12
+      ) recent
+      ORDER BY month ASC
     `;
     for (const r of rows) {
       monthlySeries.push({ month: r.month, amount: Number(r.total) });

@@ -108,11 +108,6 @@ export class ManageSubAdminUseCase {
       if (!target) {
         throw new NotFoundError(`User ${targetUserId} not found.`);
       }
-      if (target.role === 'SUPER_ADMIN') {
-        throw new ValidationError(
-          'The Super Administrator account cannot be deactivated or removed.',
-        );
-      }
 
       const now = new Date();
       const updated = await ctx.userRepo.update(target.id, {
@@ -149,6 +144,15 @@ export class ManageSubAdminUseCase {
       const target = await ctx.userRepo.findById(targetUserId);
       if (!target) {
         throw new NotFoundError(`User ${targetUserId} not found.`);
+      }
+
+      if (!target.isActive && target.role === 'SUB_ADMIN') {
+        const activeCount = await ctx.userRepo.countActiveSubAdmins();
+        if (activeCount >= env.MAX_SUB_ADMINS) {
+          throw new ConflictError(
+            `Sub-admin limit of ${env.MAX_SUB_ADMINS} reached. Deactivate an existing sub-admin first.`,
+          );
+        }
       }
 
       const updated = await ctx.userRepo.update(target.id, {
@@ -229,11 +233,6 @@ export class ManageSubAdminUseCase {
       const target = await ctx.userRepo.findById(targetUserId);
       if (!target) {
         throw new NotFoundError(`User ${targetUserId} not found.`);
-      }
-      if (target.role === 'SUPER_ADMIN') {
-        throw new ValidationError(
-          'The Super Administrator account cannot be deactivated or removed.',
-        );
       }
 
       await revokeAllUserSessions(target.id);

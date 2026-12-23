@@ -11,6 +11,7 @@ export default async function StudentsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await io();
   const sp = await searchParams;
   const getStr = (k: string) => (typeof sp[k] === 'string' ? sp[k] : undefined);
 
@@ -39,8 +40,6 @@ export default async function StudentsPage({
     }),
     container.getStudents.getNextStudentCode(),
   ]);
-
-  await io();
 
   return (
     <StudentTable

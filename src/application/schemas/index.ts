@@ -338,6 +338,30 @@ export const cocReportFiltersSchema = z
     }
   });
 
+export const financialReportFiltersSchema = z
+  .object({
+    from: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Valid YYYY-MM-DD start date is required.')
+      .optional(),
+    to: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Valid YYYY-MM-DD end date is required.')
+      .optional(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    if (data.from && data.to && data.from > data.to) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['from'],
+        message: 'Validation Error: from date cannot be after to date.',
+      });
+    }
+  });
+
 export const auditFiltersSchema = z
   .object({
     actionType: z.string().trim().max(100).optional(),

@@ -1,0 +1,233 @@
+import { describe, expect, it, vi } from 'vitest';
+import { financialReportFiltersSchema } from '@/application/schemas';
+import { GetPaymentsUseCase } from '@/application/use-cases/payments/GetPaymentsUseCase';
+import { RecordPaymentUseCase } from '@/application/use-cases/payments/RecordPaymentUseCase';
+import { GetCOCReadyReportUseCase } from '@/application/use-cases/reporting/GetCOCReadyReportUseCase';
+import { ManageSubAdminUseCase } from '@/application/use-cases/users/ManageSubAdminUseCase';
+import type { Payment, Student, User } from '@/domain/entities';
+import { ConflictError, InvalidStateError } from '@/domain/errors/DomainError';
+import type {
+  IAuditLogRepository,
+  IPaymentRepository,
+  ISequenceRepository,
+  IStudentRepository,
+  ITransactionManager,
+  IUserRepository,
+  TransactionContext,
+} from '@/domain/ports';
+
+const superAdmin: User = {
+  id: 'u-super',
+  username: 'superadmin',
+  email: 'super@solana.local',
+  fullName: 'Super Admin',
+  role: 'SUPER_ADMIN',
+  isActive: true,
+  mustChangePassword: false,
+  lastLoginAt: null,
+  failedLoginCount: 0,
+  lockedUntil: null,
+  createdByUserId: null,
+  deactivatedAt: null,
+  createdAt: '2026-12-01T00:00:00.000Z',
+  updatedAt: '2026-12-01T00:00:00.000Z',
+};
+
+function makeStudent(overrides: Partial<Student> = {}): Student {
+  return {
+    id: 'stu-1',
+    studentId: 'SOL-2026-00001',
+    firstName: 'Abebe',
+    middleName: 'Kebede',
+    lastName: 'Tadesse',
+    gender: 'Male',
+    phone: '+251912345678',
+    alternativePhone: null,
+    emergencyContact: null,
+    emergencyPhone: null,
+    program: 'Heavy',
+    machineryCategory: 'Excavator',
+    licenseType: 'L3',
+    status: 'ACTIVE',
+    registeredAt: '2026-12-01T00:00:00.000Z',
+    cocTransitionAt: null,
+    createdBy: 'u-super',
+    createdByName: 'Super Admin',
+    totalFee: '50000.00',
+    remainingBalance: '50000.00',
+    verifiedPaidAmount: '0.00',
+    pendingPaidAmount: '0.00',
+    isOverpaid: false,
+    overpaidAmount: '0.00',
+    createdAt: '2026-12-01T00:00:00.000Z',
+    updatedAt: '2026-12-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+function makePayment(id: string): Payment {
+  return {
+    id,
+    paymentId: `SOL-PAY-2026-${id}`,
+    studentId: 'stu-1',
+    studentName: 'Abebe Kebede Tadesse',
+    studentCode: 'SOL-2026-00001',
+    machineryCategory: 'Excavator',
+    paymentCategory: 'FIRST_ROUND',
+    paidAmount: '1000.00',
+    remainingBalance: '49000.00',
+    payerName: 'Abebe',
+    paidAccount: '0912345678',
+    paymentMethod: 'CASH',
+    transactionNumber: null,
+    receiptNumber: `SOL-REC-2026-${id}`,
+    paymentDate: '2026-12-10',
+    verificationStatus: 'VERIFIED',
+    rejectionReason: null,
+    recordedBy: 'u-super',
+    recordedByName: 'Super Admin',
+    verifiedBy: 'u-super',
+    verifiedByName: 'Super Admin',
+    verifiedAt: '2026-12-10T12:00:00.000Z',
+    studentStatusAtDeletion: null,
+    studentSnapshot: null,
+    createdAt: '2026-12-10T10:00:00.000Z',
+    updatedAt: '2026-12-10T12:00:00.000Z',
+    proofs: [],
+  };
+}
+
+describe('Financial & Governance Fixes', () => {
+  it('financialReportFiltersSchema validates YYYY-MM-DD format and from <= to', () => {
+    expect(financialReportFiltersSchema.safeParse({ from: 'invalid' }).success).toBe(false);
+    expect(
+      financialReportFiltersSchema.safeParse({ from: '2026-12-20', to: '2026-12-10' }).success,
+    ).toBe(false);
+    expect(
+      financialReportFiltersSchema.safeParse({ from: '2026-12-01', to: '2026-12-20' }).success,
+    ).toBe(true);
+    expect(financialReportFiltersSchema.safeParse({}).success).toBe(true);
+  });
+
+  it('RecordPaymentUseCase blocks payments for CANCELLED and ARCHIVED trainees', async () => {
+    for (const status of ['CANCELLED', 'ARCHIVED'] as const) {
+      const studentRepo = {
+        findByIdOrCode: vi.fn(async () => makeStudent({ status })),
+      } as unknown as IStudentRepository;
+
+      const txManager: ITransactionManager = {
+        runInTransaction: async <T>(fn: (ctx: TransactionContext) => Promise<T>) =>
+          fn({
+            studentRepo,
+            userRepo: {} as IUserRepository,
+            paymentRepo: {} as IPaymentRepository,
+            auditLogRepo: {} as IAuditLogRepository,
+            sequenceRepo: {} as ISequenceRepository,
+          }),
+      };
+
+      const useCase = new RecordPaymentUseCase(txManager);
+      await expect(
+        useCase.execute(
+          {
+            studentId: 'stu-1',
+            paymentCategory: 'SECOND_ROUND',
+            paidAmount: '5000',
+            payerName: 'Abebe',
+            paidAccount: '0912345678',
+            paymentMethod: 'CASH',
+            transactionNumber: null,
+          },
+          superAdmin,
+        ),
+      ).rejects.toThrow(InvalidStateError);
+    }
+  });
+
+  it('GetPaymentsUseCase.getAllForReport pages through all pages instead of truncating at 100', async () => {
+    const page1 = Array.from({ length: 100 }, (_, i) => makePayment(`p1-${i}`));
+    const page2 = Array.from({ length: 15 }, (_, i) => makePayment(`p2-${i}`));
+
+    const paymentRepo = {
+      findManyPaginated: vi.fn(async (q: { page?: number }) => {
+        if (q.page === 1) {
+          return { data: page1, page: 1, pageSize: 100, total: 115, totalPages: 2 };
+        }
+        return { data: page2, page: 2, pageSize: 100, total: 115, totalPages: 2 };
+      }),
+    } as unknown as IPaymentRepository;
+
+    const useCase = new GetPaymentsUseCase(paymentRepo);
+    const all = await useCase.getAllForReport({}, superAdmin);
+    expect(all).toHaveLength(115);
+    expect(all[0]?.id).toBe('p1-0');
+    expect(all[114]?.id).toBe('p2-14');
+  });
+
+  it('GetCOCReadyReportUseCase pages through all COC_READY candidates without truncating at 100', async () => {
+    const page1 = Array.from({ length: 100 }, (_, i) =>
+      makeStudent({
+        id: `stu-1-${i}`,
+        studentId: `SOL-2026-00${String(i).padStart(3, '0')}`,
+        status: 'COC_READY',
+        cocTransitionAt: '2026-12-10T00:00:00.000Z',
+      }),
+    );
+    const page2 = Array.from({ length: 10 }, (_, i) =>
+      makeStudent({
+        id: `stu-2-${i}`,
+        studentId: `SOL-2026-01${String(i).padStart(3, '0')}`,
+        status: 'COC_READY',
+        cocTransitionAt: '2026-12-10T00:00:00.000Z',
+      }),
+    );
+
+    const studentRepo = {
+      findManyPaginated: vi.fn(async (q: { page?: number }) => {
+        if (q.page === 1) {
+          return { data: page1, page: 1, pageSize: 100, total: 110, totalPages: 2 };
+        }
+        return { data: page2, page: 2, pageSize: 100, total: 110, totalPages: 2 };
+      }),
+    } as unknown as IStudentRepository;
+
+    const paymentRepo = {
+      findByStudentId: vi.fn(async () => []),
+    } as unknown as IPaymentRepository;
+
+    const useCase = new GetCOCReadyReportUseCase(studentRepo, paymentRepo);
+    const result = await useCase.execute({});
+    expect(result).toHaveLength(110);
+  });
+
+  it('ManageSubAdminUseCase.reactivate enforces MAX_SUB_ADMINS limit', async () => {
+    const inactiveSub: User = {
+      ...superAdmin,
+      id: 'u-sub-inactive',
+      username: 'sub_inactive',
+      role: 'SUB_ADMIN',
+      isActive: false,
+    };
+
+    const userRepo = {
+      findById: vi.fn(async () => inactiveSub),
+      countActiveSubAdmins: vi.fn(async () => 2),
+      update: vi.fn(),
+    } as unknown as IUserRepository;
+
+    const txManager: ITransactionManager = {
+      runInTransaction: async <T>(fn: (ctx: TransactionContext) => Promise<T>) =>
+        fn({
+          userRepo,
+          studentRepo: {} as IStudentRepository,
+          paymentRepo: {} as IPaymentRepository,
+          auditLogRepo: {} as IAuditLogRepository,
+          sequenceRepo: {} as ISequenceRepository,
+        }),
+    };
+
+    const useCase = new ManageSubAdminUseCase(txManager);
+    await expect(useCase.reactivate(inactiveSub.id, superAdmin)).rejects.toThrow(ConflictError);
+    expect(userRepo.update).not.toHaveBeenCalled();
+  });
+});

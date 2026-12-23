@@ -77,6 +77,13 @@ export function ReceiptDialog({
             </div>
           )}
 
+          {payment.verificationStatus === 'REJECTED' && (
+            <div className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-center font-semibold text-red-900">
+              REJECTED — Not applied to authoritative balance
+              {payment.rejectionReason ? `: ${payment.rejectionReason}` : ''}
+            </div>
+          )}
+
           <dl className="grid grid-cols-2 gap-y-2 gap-x-4">
             <dt className="text-slate-500">Payment Code</dt>
             <dd className="text-right font-mono font-semibold">{payment.paymentId}</dd>
@@ -109,9 +116,15 @@ export function ReceiptDialog({
               {formatETB(payment.paidAmount)}
             </dd>
 
-            <dt className="text-slate-500">Remaining Balance</dt>
+            <dt className="text-slate-500">
+              {payment.verificationStatus === 'PENDING'
+                ? 'Projected Remaining Balance'
+                : 'Remaining Balance'}
+            </dt>
             <dd className="text-right font-mono font-semibold">
-              {formatETB(payment.remainingBalance)}
+              {payment.verificationStatus === 'REJECTED'
+                ? 'Not applied (Rejected)'
+                : formatETB(payment.remainingBalance)}
             </dd>
 
             <dt className="text-slate-500">Status</dt>
@@ -124,7 +137,9 @@ export function ReceiptDialog({
 
             {payment.verifiedAt && (
               <>
-                <dt className="text-slate-500">Verified By</dt>
+                <dt className="text-slate-500">
+                  {payment.verificationStatus === 'REJECTED' ? 'Rejected By' : 'Verified By'}
+                </dt>
                 <dd className="text-right">
                   {payment.verifiedByName ?? 'Super Admin'} ({payment.verifiedAt.slice(0, 10)})
                 </dd>

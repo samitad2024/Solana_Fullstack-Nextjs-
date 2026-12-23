@@ -8,6 +8,7 @@ import type { Payment } from '@/domain/entities';
 import { downloadCsvFile } from '@/lib/export/csv';
 import { generateFinancialPdf } from '@/lib/export/financial-pdf';
 import { formatETB } from '@/lib/format/money';
+import { logExportAction } from '@/server/actions/report-actions';
 import { StatusPill } from '@/components/ui/status-pill';
 
 interface FinancialReportViewProps {
@@ -18,6 +19,7 @@ interface FinancialReportViewProps {
   from: string;
   to: string;
   generatedBy: string;
+  filterError?: string | null;
 }
 
 export function FinancialReportView({
@@ -28,6 +30,7 @@ export function FinancialReportView({
   from,
   to,
   generatedBy,
+  filterError = null,
 }: FinancialReportViewProps) {
   const router = useRouter();
   const [fromDate, setFromDate] = useState(from);
@@ -35,13 +38,29 @@ export function FinancialReportView({
 
   function applyFilter(e: React.FormEvent) {
     e.preventDefault();
+    if (fromDate && toDate && fromDate > toDate) {
+      toast.error('Start date ("From") cannot be after end date ("To").');
+      return;
+    }
     const sp = new URLSearchParams();
     if (fromDate) sp.set('from', fromDate);
     if (toDate) sp.set('to', toDate);
-    router.replace(`/reports/financial?${sp.toString()}`);
+    const qs = sp.toString();
+    router.replace(qs ? `/reports/financial?${qs}` : '/reports/financial');
   }
 
-  function handleCsvExport() {
+  async function handleCsvExport() {
+    const auditRes = await logExportAction('FINANCIAL', {
+      format: 'CSV',
+      from: from || null,
+      to: to || null,
+      rowCount: payments.length,
+    });
+    if (!auditRes.ok) {
+      toast.error(auditRes.error);
+      return;
+    }
+
     downloadCsvFile(
       `financial-report-${new Date().toISOString().slice(0, 10)}.csv`,
       ['Payment ID', 'Receipt', 'Trainee', 'Code', 'Date', 'Method', 'Status', 'Amount (ETB)'],
@@ -60,6 +79,17 @@ export function FinancialReportView({
   }
 
   async function handlePdfExport() {
+    const auditRes = await logExportAction('FINANCIAL', {
+      format: 'PDF',
+      from: from || null,
+      to: to || null,
+      rowCount: payments.length,
+    });
+    if (!auditRes.ok) {
+      toast.error(auditRes.error);
+      return;
+    }
+
     await generateFinancialPdf({
       generatedAt: new Date().toISOString(),
       generatedBy,
@@ -78,7 +108,8 @@ export function FinancialReportView({
         <div>
           <h1 className="text-xl font-bold text-slate-900">Financial Reports</h1>
           <p className="text-xs text-slate-500">
-            Authoritative ledger totals (retained COC-purged payments included)
+            Authoritative ledger totals across {payments.length} transaction(s) (retained
+            COC-purged payments included)
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -100,6 +131,15 @@ export function FinancialReportView({
           </button>
         </div>
       </div>
+
+      {filterError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700"
+        >
+          {filterError}
+        </div>
+      )}
 
       <form onSubmit={applyFilter} className="card-minimal flex flex-wrap items-end gap-3 p-4">
         <div>
@@ -126,6 +166,19 @@ export function FinancialReportView({
         >
           Apply
         </button>
+        {(from || to) && (
+          <button
+            type="button"
+            onClick={() => {
+              setFromDate('');
+              setToDate('');
+              router.replace('/reports/financial');
+            }}
+            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Reset
+          </button>
+        )}
       </form>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -162,31 +215,38 @@ export function FinancialReportView({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
-            {payments.map((p) => (
-              <tr key={p.id}>
-                <td className="px-4 py-3 font-mono font-semibold">{p.paymentId}</td>
-                <td className="px-4 py-3">
-                  {p.studentName ?? p.studentSnapshot?.fullName ?? '—'}{' '}
-                  {p.studentStatusAtDeletion === 'COC_COMPLETED' && (
-                    <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
-                      Purged
-                    </span>
-                  )}
-                </td>
-                <td className="px-4 py-3 font-mono">{p.paymentDate}</td>
-                <td className="px-4 py-3">{p.paymentMethod}</td>
-                <td className="px-4 py-3">
-                  <StatusPill status={p.verificationStatus} />
-                </td>
-                <td className="px-4 py-3 text-right font-mono font-semibold">
-                  {formatETB(p.paidAmount)}
+            {payments.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                  No payments match this period.
                 </td>
               </tr>
-            ))}
+            ) : (
+              payments.map((p) => (
+                <tr key={p.id}>
+                  <td className="px-4 py-3 font-mono font-semibold">{p.paymentId}</td>
+                  <td className="px-4 py-3">
+                    {p.studentName ?? p.studentSnapshot?.fullName ?? '—'}{' '}
+                    {p.studentStatusAtDeletion === 'COC_COMPLETED' && (
+                      <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+                        Purged
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 font-mono">{p.paymentDate}</td>
+                  <td className="px-4 py-3">{p.paymentMethod}</td>
+                  <td className="px-4 py-3">
+                    <StatusPill status={p.verificationStatus} />
+                  </td>
+                  <td className="px-4 py-3 text-right font-mono font-semibold">
+                    {formatETB(p.paidAmount)}
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
     </div>
   );
 }
-

@@ -19,14 +19,23 @@ export class GetCOCReadyReportUseCase {
       throw new ValidationError('Validation Error: fromDate cannot be after toDate.');
     }
 
-    const paged = await this.studentRepo.findManyPaginated({
-      status: 'COC_READY',
-      ...(category && category.toUpperCase() !== 'ALL' ? { category } : {}),
-      page: 1,
-      pageSize: 100,
-    });
+    const allCandidates: Student[] = [];
+    let page = 1;
+    let totalPages = 1;
 
-    const filtered = paged.data.filter((s) => {
+    do {
+      const paged = await this.studentRepo.findManyPaginated({
+        status: 'COC_READY',
+        ...(category && category.toUpperCase() !== 'ALL' ? { category } : {}),
+        page,
+        pageSize: 100,
+      });
+      allCandidates.push(...paged.data);
+      totalPages = paged.totalPages;
+      page += 1;
+    } while (page <= totalPages);
+
+    const filtered = allCandidates.filter((s) => {
       if (s.status !== 'COC_READY' || !s.cocTransitionAt) return false;
       const transDate = formatAddisDate(s.cocTransitionAt);
       if (fromDate && transDate < fromDate) return false;

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { Prisma } from '@/generated/prisma/client';
+import { financialReportFiltersSchema } from '@/application/schemas';
 import { createContainer } from '@/infrastructure/container';
 import { prisma } from '@/infrastructure/prisma/client';
 import { checkExportRateLimit } from '@/infrastructure/security/rate-limit';
@@ -15,8 +16,12 @@ export async function GET(req: NextRequest) {
     await checkExportRateLimit(session.user.id);
 
     const sp = req.nextUrl.searchParams;
-    const from = sp.get('from');
-    const to = sp.get('to');
+    const parsed = financialReportFiltersSchema.parse({
+      ...(sp.get('from') ? { from: sp.get('from')! } : {}),
+      ...(sp.get('to') ? { to: sp.get('to')! } : {}),
+    });
+    const from = parsed.from ?? null;
+    const to = parsed.to ?? null;
 
     const where: Prisma.PaymentWhereInput = {};
     if (from || to) {

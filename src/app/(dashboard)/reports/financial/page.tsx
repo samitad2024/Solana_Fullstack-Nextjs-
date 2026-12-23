@@ -1,4 +1,5 @@
 import { Prisma } from '@/generated/prisma/client';
+import { financialReportFiltersSchema } from '@/application/schemas';
 import { RestrictedPanel } from '@/components/layout/restricted-panel';
 import { FinancialReportView } from '@/components/reports/financial-report-view';
 import { createContainer } from '@/infrastructure/container';
@@ -20,8 +21,16 @@ export default async function FinancialReportsPage({
   }
 
   const sp = await searchParams;
-  const from = sp.from ?? '';
-  const to = sp.to ?? '';
+  const parsed = financialReportFiltersSchema.safeParse({
+    ...(sp.from ? { from: sp.from } : {}),
+    ...(sp.to ? { to: sp.to } : {}),
+  });
+
+  const from = parsed.success ? (parsed.data.from ?? '') : '';
+  const to = parsed.success ? (parsed.data.to ?? '') : '';
+  const filterError = parsed.success
+    ? null
+    : (parsed.error.issues[0]?.message ?? 'Invalid date range filter.');
 
   const where: Prisma.PaymentWhereInput = {};
   if (from || to) {
@@ -32,18 +41,16 @@ export default async function FinancialReportsPage({
   }
 
   const container = createContainer();
-  const [grouped, paged] = await Promise.all([
+  const [grouped, payments] = await Promise.all([
     prisma.payment.groupBy({
       by: ['verificationStatus'],
       where,
       _sum: { paidAmount: true },
     }),
-    container.getPayments.execute(
+    container.getPayments.getAllForReport(
       {
         ...(from ? { from } : {}),
         ...(to ? { to } : {}),
-        page: 1,
-        pageSize: 100,
       },
       session.user,
     ),
@@ -60,14 +67,14 @@ export default async function FinancialReportsPage({
 
   return (
     <FinancialReportView
-      payments={paged.data}
+      payments={payments}
       verifiedTotal={verifiedTotal}
       pendingTotal={pendingTotal}
       rejectedTotal={rejectedTotal}
       from={from}
       to={to}
       generatedBy={session.user.fullName}
+      filterError={filterError}
     />
   );
 }
-
