@@ -1,9 +1,7 @@
 import Link from 'next/link';
 import { Award, CheckCircle2, Clock, Users, Wallet, AlertCircle } from 'lucide-react';
 import { RevenueTrendsChart, type RevenuePoint } from '@/components/dashboard/revenue-trends-chart';
-import { EmptyState } from '@/components/ui/empty-state';
 import { StatCard } from '@/components/ui/stat-card';
-import { StatusPill } from '@/components/ui/status-pill';
 import { createContainer } from '@/infrastructure/container';
 import { prisma } from '@/infrastructure/prisma/client';
 import { formatETB } from '@/lib/format/money';
@@ -18,10 +16,7 @@ export default async function DashboardPage() {
   const isSuperAdmin = session.user.role === 'SUPER_ADMIN';
   const container = createContainer();
 
-  const [stats, recentPayments] = await Promise.all([
-    container.getSystemStats.execute(),
-    container.getPayments.execute({ page: 1, pageSize: 8 }, session.user),
-  ]);
+  const stats = await container.getSystemStats.execute();
 
   const monthlySeries: RevenuePoint[] = [];
   if (isSuperAdmin) {
@@ -104,58 +99,6 @@ export default async function DashboardPage() {
       )}
 
       {isSuperAdmin && monthlySeries.length > 0 && <RevenueTrendsChart data={monthlySeries} />}
-
-      <section className="card-minimal overflow-hidden">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-          <h2 className="text-sm font-bold text-slate-900">Recent Payments</h2>
-          <Link href="/verification" className="text-xs font-semibold text-slate-700 hover:underline">
-            View queue
-          </Link>
-        </div>
-
-        {recentPayments.data.length === 0 ? (
-          <div className="p-6">
-            <EmptyState
-              icon={Wallet}
-              title="No payments recorded yet"
-              description="Register a trainee or record an installment payment to see activity here."
-            />
-          </div>
-        ) : (
-          <div className="divide-y divide-slate-200">
-            {recentPayments.data.map((p) => (
-              <div
-                key={p.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-xs"
-              >
-                <div>
-                  {p.studentId ? (
-                    <Link
-                      href={`/students/${p.studentId}`}
-                      className="font-semibold text-slate-900 hover:underline"
-                    >
-                      {p.studentName ?? 'Unknown Trainee'}
-                    </Link>
-                  ) : (
-                    <span className="font-semibold text-slate-900">
-                      {p.studentName ?? 'Purged Trainee'}
-                    </span>
-                  )}
-                  <p className="font-mono text-[11px] text-slate-500">
-                    {p.studentCode ?? '—'} · {p.paymentMethod} · {p.recordedByName ?? 'Operator'}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-mono font-semibold text-slate-900">
-                    {formatETB(p.paidAmount)}
-                  </span>
-                  <StatusPill status={p.verificationStatus} />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
     </div>
   );
 }
