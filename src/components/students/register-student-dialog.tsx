@@ -93,7 +93,7 @@ export function RegisterStudentDialog({
                 payerName: form.payerName,
                 paidAccount: form.paidAccount,
                 paymentMethod: form.paymentMethod,
-                transactionNumber: form.transactionNumber,
+                transactionNumber: form.transactionNumber.trim() || null,
               },
             }
           : {}),
@@ -312,10 +312,10 @@ export function RegisterStudentDialog({
                   </div>
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold text-slate-700">
-                      Transaction / Reference Number *
+                      Transaction / Reference Number
                     </label>
                     <input
-                      required
+                      placeholder="Optional"
                       value={form.transactionNumber}
                       onChange={(e) => setForm({ ...form, transactionNumber: e.target.value })}
                       className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-sm"

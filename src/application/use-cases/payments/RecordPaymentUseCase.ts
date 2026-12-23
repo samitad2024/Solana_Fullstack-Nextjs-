@@ -15,7 +15,7 @@ export type RecordPaymentResult = Payment & {
 };
 
 export class RecordPaymentUseCase {
-  constructor(private readonly txManager: ITransactionManager) { }
+  constructor(private readonly txManager: ITransactionManager) {}
 
   public async execute(
     data: RecordPaymentDTO,
@@ -26,7 +26,9 @@ export class RecordPaymentUseCase {
 
     let validatedAmount: string;
     try {
-      const raw = String(data.paidAmount ?? '').trim().replace(/,/g, '');
+      const raw = String(data.paidAmount ?? '')
+        .trim()
+        .replace(/,/g, '');
       if (!raw || !/^\d+(\.\d{1,2})?$/.test(raw) || new Decimal(raw).lte(0)) {
         throw new Error('invalid');
       }
@@ -36,16 +38,15 @@ export class RecordPaymentUseCase {
       }
     } catch (err) {
       if (err instanceof Error && err.message === 'overflow') {
-        throw new ValidationError('Validation Error: Payment amount exceeds maximum allowed value.');
+        throw new ValidationError(
+          'Validation Error: Payment amount exceeds maximum allowed value.',
+        );
       }
       throw new ValidationError(
         'Validation Error: Payment amount must be a valid positive number greater than 0 ETB.',
       );
     }
 
-    if (!data.transactionNumber || !data.transactionNumber.trim()) {
-      throw new ValidationError('Validation Error: Transaction / reference number is required.');
-    }
     if (!data.payerName || !data.payerName.trim()) {
       throw new ValidationError('Validation Error: Payer full name is required.');
     }
@@ -62,7 +63,7 @@ export class RecordPaymentUseCase {
       throw new ValidationError('Validation Error: Payment date cannot be in the future.');
     }
 
-    const trimmedTx = data.transactionNumber.trim();
+    const trimmedTx = data.transactionNumber?.trim() || null;
     const year = currentYearInAddis();
 
     try {
@@ -81,11 +82,13 @@ export class RecordPaymentUseCase {
           );
         }
 
-        const existingTx = await ctx.paymentRepo.findByTransactionNumber(trimmedTx);
-        if (existingTx) {
-          throw new ConflictError(
-            `Duplicate Transaction: Transaction number "${trimmedTx}" is already registered in receipt ${existingTx.receiptNumber} (${existingTx.studentName}).`,
-          );
+        if (trimmedTx) {
+          const existingTx = await ctx.paymentRepo.findByTransactionNumber(trimmedTx);
+          if (existingTx) {
+            throw new ConflictError(
+              `Duplicate Transaction: Transaction number "${trimmedTx}" is already registered in receipt ${existingTx.receiptNumber} (${existingTx.studentName}).`,
+            );
+          }
         }
 
         const { paymentId, receiptNumber } =
@@ -151,7 +154,7 @@ export class RecordPaymentUseCase {
         };
       });
     } catch (err) {
-      if (isPrismaUniqueViolation(err, 'transaction_number')) {
+      if (isPrismaUniqueViolation(err, 'transaction_number') && trimmedTx) {
         throw new ConflictError(
           `Duplicate Transaction: Transaction number "${trimmedTx}" is already registered.`,
         );
@@ -160,4 +163,3 @@ export class RecordPaymentUseCase {
     }
   }
 }
-

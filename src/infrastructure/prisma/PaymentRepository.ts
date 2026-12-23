@@ -98,7 +98,7 @@ const paymentInclude = {
 };
 
 export class PrismaPaymentRepository implements IPaymentRepository {
-  constructor(private readonly db: PrismaClientOrTx = prisma) { }
+  constructor(private readonly db: PrismaClientOrTx = prisma) {}
 
   async findAll(): Promise<Payment[]> {
     const rows = await this.db.payment.findMany({
@@ -178,8 +178,12 @@ export class PrismaPaymentRepository implements IPaymentRepository {
   }
 
   async findByTransactionNumber(transactionNumber: string): Promise<Payment | null> {
+    const trimmed = transactionNumber.trim();
+    if (!trimmed) {
+      return null;
+    }
     const row = await this.db.payment.findUnique({
-      where: { transactionNumber: transactionNumber.trim() },
+      where: { transactionNumber: trimmed },
       include: paymentInclude,
     });
     return row ? mapPayment(row) : null;
@@ -211,7 +215,7 @@ export class PrismaPaymentRepository implements IPaymentRepository {
         payerName: input.payerName.trim(),
         paidAccount: input.paidAccount.trim(),
         paymentMethod: input.paymentMethod,
-        transactionNumber: input.transactionNumber.trim(),
+        transactionNumber: input.transactionNumber?.trim() || null,
         receiptNumber: input.receiptNumber,
         paymentDate: input.paymentDate,
         verificationStatus: 'PENDING',
@@ -222,11 +226,7 @@ export class PrismaPaymentRepository implements IPaymentRepository {
     return mapPayment(row);
   }
 
-  async verifyIfPending(
-    id: string,
-    verifiedBy: string,
-    verifiedAt: Date,
-  ): Promise<Payment | null> {
+  async verifyIfPending(id: string, verifiedBy: string, verifiedAt: Date): Promise<Payment | null> {
     const result = await this.db.payment.updateMany({
       where: {
         id,
@@ -337,4 +337,3 @@ export class PrismaPaymentRepository implements IPaymentRepository {
     return mapProof(row);
   }
 }
-

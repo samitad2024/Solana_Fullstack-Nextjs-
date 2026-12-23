@@ -97,7 +97,7 @@ export function ReceiptDialog({
             <dd className="text-right">{payment.paymentMethod}</dd>
 
             <dt className="text-slate-500">Transaction Ref</dt>
-            <dd className="text-right font-mono">{payment.transactionNumber}</dd>
+            <dd className="text-right font-mono">{payment.transactionNumber ?? '—'}</dd>
 
             <dt className="text-slate-500">Payer / Account</dt>
             <dd className="text-right">
@@ -136,4 +136,3 @@ export function ReceiptDialog({
     </div>
   );
 }
-

@@ -165,7 +165,6 @@ describe('§5 Payment & Reporting Use Cases Integration', () => {
 
     for (const bad of [
       { paidAmount: 0, msg: 'Validation Error: Payment amount must be a valid positive number greater than 0 ETB.' },
-      { paidAmount: 100, transactionNumber: '  ', msg: 'Validation Error: Transaction / reference number is required.' },
       { paidAmount: 100, payerName: '  ', msg: 'Validation Error: Payer full name is required.' },
       { paidAmount: 100, paidAccount: '  ', msg: 'Validation Error: Paid account / phone number is required.' },
     ]) {
@@ -178,12 +177,40 @@ describe('§5 Payment & Reporting Use Cases Integration', () => {
             payerName: bad.payerName ?? 'Abebe',
             paidAccount: bad.paidAccount ?? '0912345678',
             paymentMethod: 'CASH',
-            transactionNumber: bad.transactionNumber ?? 'TX-BAD',
+            transactionNumber: 'TX-BAD',
           },
           actors.subAdminA,
         ),
       ).rejects.toThrow(bad.msg);
     }
+
+    // Multiple payments without a transaction number are permitted (stored as null)
+    const cash1 = await recordPayment.execute(
+      {
+        studentId: reg.student.id,
+        paymentCategory: 'SECOND_ROUND',
+        paidAmount: 500,
+        payerName: 'Abebe',
+        paidAccount: '0912345678',
+        paymentMethod: 'CASH',
+        transactionNumber: '  ',
+      },
+      actors.subAdminA,
+    );
+    const cash2 = await recordPayment.execute(
+      {
+        studentId: reg.student.id,
+        paymentCategory: 'ADDITIONAL',
+        paidAmount: 500,
+        payerName: 'Abebe',
+        paidAccount: '0912345678',
+        paymentMethod: 'CASH',
+        transactionNumber: null,
+      },
+      actors.subAdminA,
+    );
+    expect(cash1.transactionNumber).toBeNull();
+    expect(cash2.transactionNumber).toBeNull();
   });
 
   it('BE-5-30..42: VerifyPaymentUseCase is atomic under concurrency and audits SELF_VERIFICATION', async () => {

@@ -130,7 +130,7 @@ model Payment {
   payerName               String             @map("payer_name") @db.VarChar(100)
   paidAccount             String             @map("paid_account") @db.VarChar(100)
   paymentMethod           PaymentMethod      @map("payment_method")
-  transactionNumber       String             @unique @map("transaction_number") @db.VarChar(100)
+  transactionNumber       String?            @unique @map("transaction_number") @db.VarChar(100)
   receiptNumber           String             @unique @map("receipt_number") @db.VarChar(30)
   paymentDate             DateTime           @map("payment_date") @db.Date
   verificationStatus      VerificationStatus @default(PENDING) @map("verification_status")

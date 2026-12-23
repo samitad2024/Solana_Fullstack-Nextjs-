@@ -54,7 +54,9 @@ export function RecordPaymentDialog({
     fd.set('payerName', payerName);
     fd.set('paidAccount', paidAccount);
     fd.set('paymentMethod', method);
-    fd.set('transactionNumber', txNumber);
+    if (txNumber.trim()) {
+      fd.set('transactionNumber', txNumber.trim());
+    }
     fd.set('paymentDate', paymentDate);
 
     startTransition(async () => {
@@ -88,8 +90,7 @@ export function RecordPaymentDialog({
               Record Payment
             </h2>
             <p className="text-xs text-slate-500">
-              {getStudentFullName(student)} ·{' '}
-              <span className="font-mono">{student.studentId}</span>
+              {getStudentFullName(student)} · <span className="font-mono">{student.studentId}</span>
             </p>
           </div>
           <button
@@ -203,10 +204,10 @@ export function RecordPaymentDialog({
             </div>
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-slate-700">
-                Transaction Number *
+                Transaction / Reference Number
               </label>
               <input
-                required
+                placeholder="Optional"
                 value={txNumber}
                 onChange={(e) => setTxNumber(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-sm"
@@ -236,4 +237,3 @@ export function RecordPaymentDialog({
     </div>
   );
 }
-

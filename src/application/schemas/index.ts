@@ -10,7 +10,10 @@ export const ethiopianPhone = z
   .pipe(
     z
       .string()
-      .min(9, 'Validation Error: A valid Ethiopian phone number (e.g. +251 9... or 09...) is required.')
+      .min(
+        9,
+        'Validation Error: A valid Ethiopian phone number (e.g. +251 9... or 09...) is required.',
+      )
       .max(20)
       .regex(
         /^(\+?251|0)?[79]\d{8}$/,
@@ -92,24 +95,43 @@ export const createSubAdminSchema = z
       .trim()
       .min(3, 'Username must be at least 3 characters.')
       .max(50)
-      .regex(/^[a-zA-Z0-9._-]+$/, 'Username may contain letters, digits, dots, underscores, and hyphens.'),
+      .regex(
+        /^[a-zA-Z0-9._-]+$/,
+        'Username may contain letters, digits, dots, underscores, and hyphens.',
+      ),
     email: z.string().trim().email('Valid email address is required.').max(100),
     fullName: z.string().trim().min(2, 'Full name is required.').max(100),
   })
   .strict();
 
+export const optionalTransactionNumber = z
+  .string()
+  .trim()
+  .max(100)
+  .optional()
+  .nullable()
+  .transform((v) => (v && v.length > 0 ? v : null));
+
 export const initialPaymentSchema = z
   .object({
     paidAmount: moneyString,
-    payerName: z.string().trim().min(1, 'Validation Error: Payer name is required for the initial payment.').max(100),
-    paidAccount: z.string().trim().min(1, 'Validation Error: Paid account / sender phone number is required.').max(100),
-    paymentMethod: paymentMethodEnum,
-    transactionNumber: z
+    payerName: z
       .string()
       .trim()
-      .min(1, 'Validation Error: Transaction / reference number is required for the initial payment.')
+      .min(1, 'Validation Error: Payer name is required for the initial payment.')
       .max(100),
-    paymentDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Valid YYYY-MM-DD payment date is required.').optional(),
+    paidAccount: z
+      .string()
+      .trim()
+      .min(1, 'Validation Error: Paid account / sender phone number is required.')
+      .max(100),
+    paymentMethod: paymentMethodEnum,
+    transactionNumber: optionalTransactionNumber,
+    paymentDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Valid YYYY-MM-DD payment date is required.')
+      .optional(),
   })
   .strict();
 
@@ -195,14 +217,18 @@ export const recordPaymentSchema = z
     paymentCategory: paymentCategoryEnum,
     paidAmount: moneyString,
     payerName: z.string().trim().min(1, 'Validation Error: Payer full name is required.').max(100),
-    paidAccount: z.string().trim().min(1, 'Validation Error: Paid account / phone number is required.').max(100),
-    paymentMethod: paymentMethodEnum,
-    transactionNumber: z
+    paidAccount: z
       .string()
       .trim()
-      .min(1, 'Validation Error: Transaction / reference number is required.')
+      .min(1, 'Validation Error: Paid account / phone number is required.')
       .max(100),
-    paymentDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Valid YYYY-MM-DD payment date is required.').optional(),
+    paymentMethod: paymentMethodEnum,
+    transactionNumber: optionalTransactionNumber,
+    paymentDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Valid YYYY-MM-DD payment date is required.')
+      .optional(),
   })
   .strict();
 
@@ -219,7 +245,9 @@ export const rejectPaymentSchema = z
 
 export const purgeStudentsSchema = z
   .object({
-    studentIds: z.array(z.string().trim().min(1)).min(1, 'Validation Error: Select at least one candidate to purge.'),
+    studentIds: z
+      .array(z.string().trim().min(1))
+      .min(1, 'Validation Error: Select at least one candidate to purge.'),
     confirmation: z.literal('PURGE', {
       message: 'Type PURGE to confirm candidate removal.',
     }),
@@ -256,8 +284,16 @@ export const paymentFiltersSchema = z
     method: z.union([paymentMethodEnum, z.literal('ALL')]).optional(),
     category: z.union([paymentCategoryEnum, z.literal('ALL')]).optional(),
     studentId: z.string().trim().optional(),
-    from: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-    to: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    from: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+    to: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
     page: z.coerce.number().int().min(1).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(25),
   })
@@ -265,8 +301,16 @@ export const paymentFiltersSchema = z
 
 export const cocReportFiltersSchema = z
   .object({
-    fromDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-    toDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    fromDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+    toDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
     category: z.string().trim().max(100).optional(),
   })
   .strict()
@@ -285,8 +329,16 @@ export const auditFiltersSchema = z
     actionType: z.string().trim().max(100).optional(),
     entityAffected: z.string().trim().max(50).optional(),
     userId: z.string().trim().uuid().optional(),
-    from: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-    to: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    from: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+    to: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
     page: z.coerce.number().int().min(1).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(25),
   })
@@ -299,4 +351,3 @@ export const proofUploadSchema = z
     mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
   })
   .strict();
-

@@ -53,12 +53,24 @@ export function StudentPaymentHistory({
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
               <tr>
-                <th scope="col" className="px-4 py-3">Payment / Receipt</th>
-                <th scope="col" className="px-4 py-3">Date</th>
-                <th scope="col" className="px-4 py-3">Method / TX</th>
-                <th scope="col" className="px-4 py-3 text-right">Amount</th>
-                <th scope="col" className="px-4 py-3">Status</th>
-                <th scope="col" className="px-4 py-3 text-right">Actions</th>
+                <th scope="col" className="px-4 py-3">
+                  Payment / Receipt
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Date
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Method / TX
+                </th>
+                <th scope="col" className="px-4 py-3 text-right">
+                  Amount
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Status
+                </th>
+                <th scope="col" className="px-4 py-3 text-right">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -71,7 +83,9 @@ export function StudentPaymentHistory({
                   <td className="px-4 py-3 font-mono text-slate-600">{p.paymentDate}</td>
                   <td className="px-4 py-3">
                     <p className="font-medium text-slate-800">{p.paymentMethod}</p>
-                    <p className="font-mono text-[11px] text-slate-500">{p.transactionNumber}</p>
+                    {p.transactionNumber && (
+                      <p className="font-mono text-[11px] text-slate-500">{p.transactionNumber}</p>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-right font-mono font-semibold text-slate-900">
                     {formatETB(p.paidAmount)}
@@ -95,9 +109,7 @@ export function StudentPaymentHistory({
                       {p.proofs[0] && (
                         <button
                           type="button"
-                          onClick={() =>
-                            setPreviewTarget({ paymentId: p.id, proof: p.proofs[0]! })
-                          }
+                          onClick={() => setPreviewTarget({ paymentId: p.id, proof: p.proofs[0]! })}
                           className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
                         >
                           <ImageIcon className="h-3 w-3" aria-hidden="true" />
@@ -128,4 +140,3 @@ export function StudentPaymentHistory({
     </section>
   );
 }
-
