@@ -396,6 +396,9 @@ describe('§7–§12 API Surface Integration', () => {
     const subAnalyticsBody = await subAnalyticsRes.json();
     expect(subAnalyticsBody.people).toHaveLength(6);
     expect(subAnalyticsBody.financial).toBeNull();
+    expect(subAnalyticsBody.summary.verifiedCollected).toBeNull();
+    expect(subAnalyticsBody.summary.outstandingBalance).toBeNull();
+    expect(subAnalyticsBody.summary.pendingApprovalsAmount).toBeNull();
 
     activeCookieToken = superToken;
     const superAnalyticsRes = await analyticsGet(
@@ -405,5 +408,7 @@ describe('§7–§12 API Surface Integration', () => {
     const superAnalyticsBody = await superAnalyticsRes.json();
     expect(superAnalyticsBody.people.length).toBeGreaterThanOrEqual(5);
     expect(superAnalyticsBody.financial.length).toBeGreaterThanOrEqual(5);
+    expect(superAnalyticsBody.summary.verifiedCollected).not.toBeNull();
+    expect(superAnalyticsBody.summary.outstandingBalance).not.toBeNull();
   });
 });

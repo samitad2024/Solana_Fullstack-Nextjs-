@@ -1,10 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
+  LabelList,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -13,17 +16,27 @@ import {
   YAxis,
   type TooltipContentProps,
 } from 'recharts';
-import { BarChart3, Loader2, Lock, TrendingUp, Users, Wallet } from 'lucide-react';
+import {
+  BarChart3,
+  ChevronDown,
+  LayoutGrid,
+  Lock,
+  TrendingUp,
+  Users,
+  Wallet,
+} from 'lucide-react';
 import type {
-  AnalyticsRange,
-  DashboardAnalytics,
+  DashboardAnalytics as DashboardAnalyticsData,
   FinancialMetricKey,
   PeopleMetricKey,
 } from '@/domain/entities';
 import { formatETB } from '@/lib/format/money';
+import { ANALYTICS_RANGE_OPTIONS } from './date-range-filter';
 
-type AnalyticsTab = 'people' | 'financial';
+type ViewMode = 'overview' | 'people' | 'financial';
 type ChartType = 'line' | 'bar';
+type FinancialFilter = 'both' | 'collected' | 'outstanding';
+type PeopleDropdownChoice = PeopleMetricKey | 'all';
 
 interface MetricConfig<K extends string> {
   key: K;
@@ -32,37 +45,19 @@ interface MetricConfig<K extends string> {
   summaryMode: 'latest' | 'sum';
 }
 
-const RANGE_OPTIONS: ReadonlyArray<{
-  key: AnalyticsRange;
-  label: string;
-  description: string;
-}> = [
-  { key: '30d', label: '30 Days', description: 'Daily over the last 30 days' },
-  { key: '6m', label: '6 Months', description: 'Monthly over the last 6 months' },
-  { key: '12m', label: '12 Months', description: 'Monthly over the last 12 months' },
-  { key: 'yearly', label: 'Yearly', description: 'Year-over-year historical totals' },
-];
-
-const RANGE_META: Record<AnalyticsRange, { label: string; description: string }> = {
-  '30d': { label: '30 Days', description: 'Daily over the last 30 days' },
-  '6m': { label: '6 Months', description: 'Monthly over the last 6 months' },
-  '12m': { label: '12 Months', description: 'Monthly over the last 12 months' },
-  yearly: { label: 'Yearly', description: 'Year-over-year historical totals' },
-};
-
-const PEOPLE_METRICS: ReadonlyArray<MetricConfig<PeopleMetricKey>> = [
-  { key: 'totalTrainees', label: 'Total Trainees', color: '#0f172a', summaryMode: 'latest' },
+export const PEOPLE_METRICS: ReadonlyArray<MetricConfig<PeopleMetricKey>> = [
+  { key: 'totalTrainees', label: 'Total Trainees', color: '#5138ee', summaryMode: 'latest' },
   { key: 'activeRoster', label: 'Active Roster', color: '#2563eb', summaryMode: 'latest' },
-  { key: 'cocReady', label: 'COC Ready', color: '#7c3aed', summaryMode: 'latest' },
-  { key: 'pendingApprovals', label: 'Pending Approvals', color: '#d97706', summaryMode: 'latest' },
+  { key: 'cocReady', label: 'COC Ready', color: '#10b981', summaryMode: 'latest' },
+  { key: 'pendingApprovals', label: 'Pending Approvals', color: '#f59e0b', summaryMode: 'latest' },
 ];
 
-const FINANCIAL_METRICS: ReadonlyArray<MetricConfig<FinancialMetricKey>> = [
+export const FINANCIAL_METRICS: ReadonlyArray<MetricConfig<FinancialMetricKey>> = [
   { key: 'verifiedCollected', label: 'Verified Collected', color: '#059669', summaryMode: 'sum' },
   {
     key: 'outstandingBalance',
     label: 'Outstanding Balance',
-    color: '#dc2626',
+    color: '#6366f1',
     summaryMode: 'latest',
   },
 ];
@@ -76,7 +71,7 @@ function formatCompactTick(value: number): string {
   }
   if (abs >= 1_000) {
     const k = value / 1_000;
-    return `${Number.isInteger(k) ? k : k.toFixed(1)}k`;
+    return `${Number.isInteger(k) ? k : k.toFixed(1)}K`;
   }
   return String(Math.round(value));
 }
@@ -100,7 +95,7 @@ function computeNiceYTicks(
     }
   }
 
-  const targetTop = isFinancial ? (maxVal > 0 ? maxVal * 1.12 : 1000) : Math.max(4, maxVal + 1);
+  const targetTop = isFinancial ? (maxVal > 0 ? maxVal * 1.16 : 1000) : Math.max(4, maxVal * 1.2 + 1);
   const rawStep = targetTop / 4;
   const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
   const normalized = rawStep / magnitude;
@@ -123,7 +118,7 @@ function toggleSelection<K extends string>(current: K[], key: K): K[] {
   return [...current, key];
 }
 
-function AnalyticsTooltip({
+function CustomTooltip({
   active,
   payload,
   isFinancial,
@@ -132,15 +127,32 @@ function AnalyticsTooltip({
     return null;
   }
 
-  const firstRow = payload[0]?.payload as { fullLabel?: string; label?: string } | undefined;
+  const firstRow = payload[0]?.payload as
+    | {
+        fullLabel?: string;
+        label?: string;
+        verifiedCollected?: number;
+        outstandingBalance?: number;
+      }
+    | undefined;
   const heading = firstRow?.fullLabel ?? firstRow?.label ?? '';
 
+  let sharePct: number | null = null;
+  if (isFinancial && payload.length === 2 && firstRow) {
+    const collected = Number(firstRow.verifiedCollected ?? 0);
+    const outstanding = Number(firstRow.outstandingBalance ?? 0);
+    const total = collected + outstanding;
+    if (total > 0) {
+      sharePct = Math.round((collected / total) * 100);
+    }
+  }
+
   return (
-    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs shadow-md">
-      <p className="mb-1.5 border-b border-slate-100 pb-1 font-semibold text-slate-900">
+    <div className="min-w-[180px] rounded-xl border border-[#e6eaf2] bg-white px-3.5 py-2.5 text-xs shadow-[0_12px_28px_-8px_rgba(15,23,42,0.18)]">
+      <p className="mb-1.5 border-b border-slate-100 pb-1.5 font-semibold text-[#0f1528]">
         {heading}
       </p>
-      <ul className="space-y-1">
+      <ul className="space-y-1.5">
         {payload.map((entry) => {
           const numericVal =
             typeof entry.value === 'number' ? entry.value : Number(entry.value ?? 0);
@@ -149,465 +161,914 @@ function AnalyticsTooltip({
               key={String(entry.dataKey ?? entry.name)}
               className="flex items-center justify-between gap-4"
             >
-              <span className="flex items-center gap-1.5 text-slate-600">
+              <span className="flex items-center gap-2 text-slate-600">
                 <span
                   className="h-2 w-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: entry.color ?? '#0f172a' }}
+                  style={{ backgroundColor: entry.color ?? '#5138ee' }}
                   aria-hidden="true"
                 />
                 <span>{entry.name}</span>
               </span>
-              <span className="font-mono font-semibold text-slate-900">
+              <span className="font-mono font-semibold text-[#0f1528] tabular-nums">
                 {formatMetricValue(numericVal, isFinancial)}
               </span>
             </li>
           );
         })}
       </ul>
+      {sharePct !== null && (
+        <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-1.5 text-[11px] text-slate-500">
+          <span>Collected Share</span>
+          <span className="font-mono font-semibold text-emerald-600">{sharePct}%</span>
+        </div>
+      )}
     </div>
   );
 }
 
-interface DashboardAnalyticsProps {
-  initialData: DashboardAnalytics;
-  canViewFinancial: boolean;
+function ChartTypeToggle({
+  value,
+  onChange,
+  label,
+}: {
+  value: ChartType;
+  onChange: (next: ChartType) => void;
+  label: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="inline-flex h-8 items-center rounded-lg border border-[#e6eaf2] bg-[#f4f6fb] p-0.5"
+    >
+      <button
+        type="button"
+        onClick={() => onChange('line')}
+        aria-pressed={value === 'line'}
+        aria-label="Line chart"
+        title="Line chart"
+        className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition ${
+          value === 'line'
+            ? 'bg-white text-[#5138ee] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+            : 'text-slate-500 hover:text-slate-800'
+        }`}
+      >
+        <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange('bar')}
+        aria-pressed={value === 'bar'}
+        aria-label="Bar chart"
+        title="Bar chart"
+        className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition ${
+          value === 'bar'
+            ? 'bg-white text-[#5138ee] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+            : 'text-slate-500 hover:text-slate-800'
+        }`}
+      >
+        <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+    </div>
+  );
 }
 
-export function DashboardAnalytics({ initialData, canViewFinancial }: DashboardAnalyticsProps) {
-  const [activeTab, setActiveTab] = useState<AnalyticsTab>('people');
-  const [range, setRange] = useState<AnalyticsRange>(initialData.range);
-  const [cache, setCache] = useState<Partial<Record<AnalyticsRange, DashboardAnalytics>>>({
-    [initialData.range]: initialData,
-  });
-  const [loadingRange, setLoadingRange] = useState<AnalyticsRange | null>(null);
-  const [fetchError, setFetchError] = useState<string | null>(null);
+interface PeoplePanelProps {
+  analytics: DashboardAnalyticsData;
+  chartType: ChartType;
+  onChartTypeChange: (next: ChartType) => void;
+  selectedMetrics: PeopleMetricKey[];
+  onSelectedMetricsChange: (next: PeopleMetricKey[]) => void;
+  expanded: boolean;
+  loading: boolean;
+}
 
-  const [chartTypeByTab, setChartTypeByTab] = useState<Record<AnalyticsTab, ChartType>>({
-    people: 'line',
-    financial: 'bar',
-  });
+function PeopleAnalyticsPanel({
+  analytics,
+  chartType,
+  onChartTypeChange,
+  selectedMetrics,
+  onSelectedMetricsChange,
+  expanded,
+  loading,
+}: PeoplePanelProps) {
+  const rows: Array<Record<string, string | number>> = useMemo(
+    () => analytics.people.map((row) => ({ ...row })),
+    [analytics.people],
+  );
 
-  const [selectedPeopleMetrics, setSelectedPeopleMetrics] = useState<PeopleMetricKey[]>([
-    'totalTrainees',
-    'activeRoster',
-    'cocReady',
-    'pendingApprovals',
-  ]);
-  const [selectedFinancialMetrics, setSelectedFinancialMetrics] = useState<FinancialMetricKey[]>([
-    'verifiedCollected',
-    'outstandingBalance',
-  ]);
-
-  const abortRef = useRef<AbortController | null>(null);
-
-  useEffect(() => {
-    return () => {
-      abortRef.current?.abort();
-    };
-  }, []);
-
-  const activeData = cache[range] ?? initialData;
-  const isFinancialTab = activeTab === 'financial' && canViewFinancial;
-  const currentChartType = chartTypeByTab[activeTab];
-  const currentRangeMeta = RANGE_META[range];
-
-  const activeMetrics = useMemo(() => {
-    if (isFinancialTab) {
-      return FINANCIAL_METRICS.filter((m) => selectedFinancialMetrics.includes(m.key));
-    }
-    return PEOPLE_METRICS.filter((m) => selectedPeopleMetrics.includes(m.key));
-  }, [isFinancialTab, selectedFinancialMetrics, selectedPeopleMetrics]);
-
-  const allMetricsForTab = isFinancialTab ? FINANCIAL_METRICS : PEOPLE_METRICS;
-  const chartRows: Array<Record<string, string | number>> = useMemo(() => {
-    const source = isFinancialTab ? (activeData.financial ?? []) : activeData.people;
-    return source.map((row) => ({ ...row }));
-  }, [activeData, isFinancialTab]);
+  const activeMetrics = useMemo(
+    () => PEOPLE_METRICS.filter((m) => selectedMetrics.includes(m.key)),
+    [selectedMetrics],
+  );
 
   const yTicks = useMemo(
-    () => computeNiceYTicks(chartRows, activeMetrics, isFinancialTab),
-    [chartRows, activeMetrics, isFinancialTab],
+    () => computeNiceYTicks(rows, activeMetrics, false),
+    [rows, activeMetrics],
   );
   const yMax = yTicks[yTicks.length - 1] ?? 4;
 
-  async function handleRangeChange(nextRange: AnalyticsRange) {
-    setFetchError(null);
-    if (cache[nextRange]) {
-      setRange(nextRange);
-      return;
-    }
+  const dropdownValue: PeopleDropdownChoice =
+    selectedMetrics.length === 1 ? selectedMetrics[0]! : 'all';
 
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setLoadingRange(nextRange);
+  const singleMetric = activeMetrics.length === 1 ? activeMetrics[0]! : null;
+  const showPointLabels = singleMetric !== null && rows.length <= 12;
+  const rangeMeta = ANALYTICS_RANGE_OPTIONS.find((r) => r.key === analytics.range);
 
-    try {
-      const res = await fetch(`/api/v1/analytics?range=${encodeURIComponent(nextRange)}`, {
-        method: 'GET',
-        signal: controller.signal,
-      });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error ?? 'Failed to load analytics data.');
-      }
-      const data = (await res.json()) as DashboardAnalytics;
-      setCache((prev) => ({ ...prev, [nextRange]: data }));
-      setRange(nextRange);
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
-        return;
-      }
-      setFetchError(err instanceof Error ? err.message : 'Unable to refresh analytics.');
-    } finally {
-      setLoadingRange((prev) => (prev === nextRange ? null : prev));
-    }
-  }
-
-  function toggleMetric(key: string) {
-    if (isFinancialTab) {
-      setSelectedFinancialMetrics((prev) => toggleSelection(prev, key as FinancialMetricKey));
+  function handleDropdownChange(choice: PeopleDropdownChoice) {
+    if (choice === 'all') {
+      onSelectedMetricsChange(PEOPLE_METRICS.map((m) => m.key));
     } else {
-      setSelectedPeopleMetrics((prev) => toggleSelection(prev, key as PeopleMetricKey));
+      onSelectedMetricsChange([choice]);
     }
   }
 
-  function selectAllMetricsForTab() {
-    if (isFinancialTab) {
-      setSelectedFinancialMetrics(FINANCIAL_METRICS.map((m) => m.key));
-    } else {
-      setSelectedPeopleMetrics(PEOPLE_METRICS.map((m) => m.key));
-    }
-  }
-
-  function computeSummaryValue(metric: MetricConfig<string>): number {
-    if (chartRows.length === 0) return 0;
-    if (metric.summaryMode === 'sum') {
-      return chartRows.reduce((acc, row) => acc + Number(row[metric.key] ?? 0), 0);
-    }
-    const last = chartRows[chartRows.length - 1];
-    return Number(last?.[metric.key] ?? 0);
-  }
-
-  function renderSharedAxesAndTooltip(cursorStyle: Record<string, string | number>) {
-    return (
-      <>
-        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-        <XAxis
-          dataKey="label"
-          tick={{ fontSize: 11, fill: '#64748b' }}
-          tickLine={false}
-          tickMargin={10}
-          padding={{ left: 20, right: 20 }}
-          axisLine={{ stroke: '#cbd5e1' }}
-          minTickGap={18}
-        />
-        <YAxis
-          tick={{ fontSize: 11, fill: '#64748b' }}
-          tickLine={false}
-          tickMargin={8}
-          axisLine={false}
-          width={isFinancialTab ? 58 : 40}
-          allowDecimals={!isFinancialTab}
-          domain={[0, yMax]}
-          ticks={yTicks}
-          tickFormatter={formatCompactTick}
-        />
-        <Tooltip
-          cursor={cursorStyle}
-          content={(props) => (
-            <AnalyticsTooltip
-              {...(props as TooltipContentProps<number, string>)}
-              isFinancial={isFinancialTab}
-            />
-          )}
-        />
-      </>
-    );
+  function latestValueFor(key: PeopleMetricKey): number {
+    const last = rows[rows.length - 1];
+    return Number(last?.[key] ?? 0);
   }
 
   return (
-    <section aria-label="Operations Analytics" className="card-minimal machinery-border p-5">
-      {/* Top row: Tabs + Controls */}
-      <div className="flex flex-col gap-4 border-b border-slate-200 pb-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="space-y-3">
-          <div
-            role="tablist"
-            aria-label="Analytics categories"
-            className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1"
-          >
-            <button
-              id="tab-people"
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'people'}
-              aria-controls="panel-analytics"
-              onClick={() => setActiveTab('people')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                activeTab === 'people'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Users className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>People Analytics</span>
-            </button>
-
-            {canViewFinancial ? (
-              <button
-                id="tab-financial"
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'financial'}
-                aria-controls="panel-analytics"
-                onClick={() => setActiveTab('financial')}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                  activeTab === 'financial'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Financial Analytics</span>
-              </button>
-            ) : (
-              <button
-                id="tab-financial"
-                type="button"
-                role="tab"
-                aria-selected={false}
-                aria-disabled="true"
-                disabled
-                title="Restricted to Super Administrator"
-                className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-slate-400"
-              >
-                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Financial Analytics</span>
-              </button>
-            )}
-          </div>
-
-          <div>
-            <h2 className="text-sm font-bold text-slate-900">
-              {isFinancialTab ? 'Financial Performance (ETB)' : 'Trainee & Verification Trends'}
-            </h2>
-            <p className="text-xs text-slate-500">
-              {isFinancialTab
-                ? `Verified collections and outstanding trainee balances · ${currentRangeMeta.description}`
-                : `Historical roster counts and pending approval queue · ${currentRangeMeta.description}`}
-            </p>
-          </div>
+    <article
+      aria-label="Trainee Overview"
+      className={`card-elevated flex min-w-0 flex-col p-5 transition-opacity ${
+        loading ? 'opacity-65' : 'opacity-100'
+      }`}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-bold tracking-tight text-[#0f1528]">Trainee Overview</h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Track trainee progress and verification status
+            {expanded && rangeMeta ? ` · ${rangeMeta.description}` : ''}
+          </p>
         </div>
 
-        {/* Right controls: Chart type + Date range */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative inline-flex items-center">
+            <label htmlFor="people-metric-select" className="mr-1.5 text-xs font-medium text-slate-500">
+              Metric:
+            </label>
+            <div className="relative">
+              <select
+                id="people-metric-select"
+                value={dropdownValue}
+                onChange={(e) => handleDropdownChange(e.target.value as PeopleDropdownChoice)}
+                className="h-8 appearance-none rounded-lg border border-[#e6eaf2] bg-white pl-2.5 pr-7 text-xs font-semibold text-[#0f1528] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition hover:border-slate-300 focus:border-[#5138ee] focus:outline-none focus:ring-2 focus:ring-[#5138ee]/15"
+              >
+                {PEOPLE_METRICS.map((m) => (
+                  <option key={m.key} value={m.key}>
+                    {m.label}
+                  </option>
+                ))}
+                <option value="all">All Metrics</option>
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                aria-hidden="true"
+              />
+            </div>
+          </div>
+
+          <ChartTypeToggle
+            value={chartType}
+            onChange={onChartTypeChange}
+            label="People chart type"
+          />
+        </div>
+      </div>
+
+      {/* Inline legend or interactive multi-metric chips when expanded */}
+      {expanded ? (
+        <div
+          className="mt-4 flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Filter people metrics"
+        >
+          {PEOPLE_METRICS.map((metric) => {
+            const active = selectedMetrics.includes(metric.key);
+            return (
+              <button
+                key={metric.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onSelectedMetricsChange(toggleSelection(selectedMetrics, metric.key))}
+                className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition ${
+                  active
+                    ? 'border-slate-300 bg-slate-50 font-semibold text-[#0f1528]'
+                    : 'border-[#e6eaf2] bg-white font-medium text-slate-400 hover:text-slate-700'
+                }`}
+              >
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: active ? metric.color : '#cbd5e1' }}
+                  aria-hidden="true"
+                />
+                <span>{metric.label}</span>
+                <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                  {latestValueFor(metric.key).toLocaleString('en-US')}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+          {activeMetrics.map((metric) => (
+            <span
+              key={metric.key}
+              className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-slate-600"
+            >
+              <span
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: metric.color }}
+                aria-hidden="true"
+              />
+              <span>{metric.label}</span>
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div
+        className={`mt-4 w-full min-w-0 ${expanded ? 'h-[330px]' : 'h-[272px]'}`}
+        role="img"
+        aria-label="People analytics chart showing trainee and approval counts"
+      >
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+          {chartType === 'bar' ? (
+            <BarChart data={rows} margin={{ top: 18, right: 16, left: -6, bottom: 4 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#eef2f6" vertical={false} />
+              <XAxis
+                dataKey="label"
+                tick={{ fontSize: 11, fill: '#64748b' }}
+                tickLine={false}
+                tickMargin={10}
+                axisLine={{ stroke: '#e2e8f0' }}
+                minTickGap={20}
+              />
+              <YAxis
+                tick={{ fontSize: 11, fill: '#64748b' }}
+                tickLine={false}
+                tickMargin={8}
+                axisLine={false}
+                width={38}
+                allowDecimals={false}
+                domain={[0, yMax]}
+                ticks={yTicks}
+                tickFormatter={formatCompactTick}
+              />
+              <Tooltip
+                cursor={{ fill: '#f4f6fb' }}
+                content={(props) => (
+                  <CustomTooltip
+                    {...(props as TooltipContentProps<number, string>)}
+                    isFinancial={false}
+                  />
+                )}
+              />
+              {activeMetrics.map((metric) => (
+                <Bar
+                  key={metric.key}
+                  dataKey={metric.key}
+                  name={metric.label}
+                  fill={metric.color}
+                  radius={[5, 5, 0, 0]}
+                  maxBarSize={singleMetric ? 38 : 22}
+                >
+                  {showPointLabels && (
+                    <LabelList
+                      dataKey={metric.key}
+                      position="top"
+                      style={{ fontSize: 11, fill: '#334155', fontWeight: 600 }}
+                    />
+                  )}
+                </Bar>
+              ))}
+            </BarChart>
+          ) : singleMetric ? (
+            <AreaChart data={rows} margin={{ top: 22, right: 20, left: -6, bottom: 4 }}>
+              <defs>
+                <linearGradient id={`people-grad-${singleMetric.key}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={singleMetric.color} stopOpacity="0.22" />
+                  <stop offset="100%" stopColor={singleMetric.color} stopOpacity="0.01" />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#eef2f6" vertical={false} />
+              <XAxis
+                dataKey="label"
+                tick={{ fontSize: 11, fill: '#64748b' }}
+                tickLine={false}
+                tickMargin={10}
+                padding={{ left: 16, right: 16 }}
+                axisLine={{ stroke: '#e2e8f0' }}
+                minTickGap={20}
+              />
+              <YAxis
+                tick={{ fontSize: 11, fill: '#64748b' }}
+                tickLine={false}
+                tickMargin={8}
+                axisLine={false}
+                width={38}
+                allowDecimals={false}
+                domain={[0, yMax]}
+                ticks={yTicks}
+                tickFormatter={formatCompactTick}
+              />
+              <Tooltip
+                cursor={{ stroke: '#cbd5e1', strokeWidth: 1, strokeDasharray: '4 4' }}
+                content={(props) => (
+                  <CustomTooltip
+                    {...(props as TooltipContentProps<number, string>)}
+                    isFinancial={false}
+                  />
+                )}
+              />
+              <Area
+                type="monotone"
+                dataKey={singleMetric.key}
+                name={singleMetric.label}
+                stroke={singleMetric.color}
+                strokeWidth={2.5}
+                fill={`url(#people-grad-${singleMetric.key})`}
+                dot={
+                  rows.length <= 12
+                    ? {
+                        r: 4,
+                        fill: '#ffffff',
+                        stroke: singleMetric.color,
+                        strokeWidth: 2.25,
+                      }
+                    : false
+                }
+                activeDot={{
+                  r: 6,
+                  fill: singleMetric.color,
+                  stroke: '#ffffff',
+                  strokeWidth: 2.5,
+                }}
+              >
+                {showPointLabels && (
+                  <LabelList
+                    dataKey={singleMetric.key}
+                    position="top"
+                    offset={10}
+                    style={{ fontSize: 11, fill: '#1e293b', fontWeight: 600 }}
+                  />
+                )}
+              </Area>
+            </AreaChart>
+          ) : (
+            <LineChart data={rows} margin={{ top: 18, right: 20, left: -6, bottom: 4 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#eef2f6" vertical={false} />
+              <XAxis
+                dataKey="label"
+                tick={{ fontSize: 11, fill: '#64748b' }}
+                tickLine={false}
+                tickMargin={10}
+                padding={{ left: 16, right: 16 }}
+                axisLine={{ stroke: '#e2e8f0' }}
+                minTickGap={20}
+              />
+              <YAxis
+                tick={{ fontSize: 11, fill: '#64748b' }}
+                tickLine={false}
+                tickMargin={8}
+                axisLine={false}
+                width={38}
+                allowDecimals={false}
+                domain={[0, yMax]}
+                ticks={yTicks}
+                tickFormatter={formatCompactTick}
+              />
+              <Tooltip
+                cursor={{ stroke: '#cbd5e1', strokeWidth: 1, strokeDasharray: '4 4' }}
+                content={(props) => (
+                  <CustomTooltip
+                    {...(props as TooltipContentProps<number, string>)}
+                    isFinancial={false}
+                  />
+                )}
+              />
+              {activeMetrics.map((metric) => (
+                <Line
+                  key={metric.key}
+                  type="monotone"
+                  dataKey={metric.key}
+                  name={metric.label}
+                  stroke={metric.color}
+                  strokeWidth={2.25}
+                  dot={
+                    rows.length <= 12
+                      ? { r: 3, fill: '#ffffff', stroke: metric.color, strokeWidth: 2 }
+                      : false
+                  }
+                  activeDot={{ r: 5, fill: metric.color, stroke: '#ffffff', strokeWidth: 2 }}
+                />
+              ))}
+            </LineChart>
+          )}
+        </ResponsiveContainer>
+      </div>
+
+      <div className="sr-only">
+        <table>
+          <caption>People Analytics ({rangeMeta?.shortLabel ?? analytics.range})</caption>
+          <thead>
+            <tr>
+              <th>Period</th>
+              {activeMetrics.map((m) => (
+                <th key={m.key}>{m.label}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={String(row.key)}>
+                <td>{String(row.fullLabel)}</td>
+                {activeMetrics.map((m) => (
+                  <td key={m.key}>{Number(row[m.key] ?? 0).toLocaleString('en-US')}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  );
+}
+
+interface FinancialPanelProps {
+  analytics: DashboardAnalyticsData;
+  chartType: ChartType;
+  onChartTypeChange: (next: ChartType) => void;
+  filter: FinancialFilter;
+  onFilterChange: (next: FinancialFilter) => void;
+  expanded: boolean;
+  loading: boolean;
+}
+
+function FinancialAnalyticsPanel({
+  analytics,
+  chartType,
+  onChartTypeChange,
+  filter,
+  onFilterChange,
+  expanded,
+  loading,
+}: FinancialPanelProps) {
+  const rows: Array<Record<string, string | number>> = useMemo(
+    () => (analytics.financial ?? []).map((row) => ({ ...row })),
+    [analytics.financial],
+  );
+
+  const activeMetrics = useMemo(() => {
+    if (filter === 'collected') return FINANCIAL_METRICS.filter((m) => m.key === 'verifiedCollected');
+    if (filter === 'outstanding')
+      return FINANCIAL_METRICS.filter((m) => m.key === 'outstandingBalance');
+    return [...FINANCIAL_METRICS];
+  }, [filter]);
+
+  const yTicks = useMemo(
+    () => computeNiceYTicks(rows, activeMetrics, true),
+    [rows, activeMetrics],
+  );
+  const yMax = yTicks[yTicks.length - 1] ?? 1000;
+  const singleMetric = activeMetrics.length === 1 ? activeMetrics[0]! : null;
+  const rangeMeta = ANALYTICS_RANGE_OPTIONS.find((r) => r.key === analytics.range);
+
+  const filterButtons: ReadonlyArray<{ key: FinancialFilter; label: string }> = [
+    { key: 'both', label: 'Both' },
+    { key: 'collected', label: 'Collected' },
+    { key: 'outstanding', label: 'Outstanding' },
+  ];
+
+  const periodCollectedSum = useMemo(
+    () => rows.reduce((sum, row) => sum + Number(row.verifiedCollected ?? 0), 0),
+    [rows],
+  );
+  const latestOutstanding = Number(rows[rows.length - 1]?.outstandingBalance ?? 0);
+
+  return (
+    <article
+      aria-label="Financial Overview"
+      className={`card-elevated flex min-w-0 flex-col p-5 transition-opacity ${
+        loading ? 'opacity-65' : 'opacity-100'
+      }`}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-bold tracking-tight text-[#0f1528]">
+            Financial Overview
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Track collections and outstanding balance
+            {expanded && rangeMeta ? ` · ${rangeMeta.description}` : ''}
+          </p>
+        </div>
+
         <div className="flex flex-wrap items-center gap-2">
           <div
             role="group"
-            aria-label="Chart type"
-            className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5"
+            aria-label="Financial metric filter"
+            className="inline-flex h-8 items-center rounded-lg border border-[#e6eaf2] bg-[#f4f6fb] p-0.5"
           >
-            <button
-              type="button"
-              onClick={() => setChartTypeByTab((prev) => ({ ...prev, [activeTab]: 'line' }))}
-              aria-pressed={currentChartType === 'line'}
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${
-                currentChartType === 'line'
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Line</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setChartTypeByTab((prev) => ({ ...prev, [activeTab]: 'bar' }))}
-              aria-pressed={currentChartType === 'bar'}
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${
-                currentChartType === 'bar'
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Bar</span>
-            </button>
-          </div>
-
-          <div
-            role="group"
-            aria-label="Date range"
-            className="inline-flex flex-wrap items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5"
-          >
-            {RANGE_OPTIONS.map((opt) => {
-              const selected = range === opt.key;
-              const isLoading = loadingRange === opt.key;
+            {filterButtons.map((btn) => {
+              const active = filter === btn.key;
               return (
                 <button
-                  key={opt.key}
+                  key={btn.key}
                   type="button"
-                  onClick={() => void handleRangeChange(opt.key)}
-                  aria-pressed={selected}
-                  disabled={loadingRange !== null && !selected}
-                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${
-                    selected
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-600 hover:text-slate-900 disabled:opacity-60'
+                  onClick={() => onFilterChange(btn.key)}
+                  aria-pressed={active}
+                  className={`h-7 rounded-md px-2.5 text-[11.5px] font-semibold transition ${
+                    active
+                      ? 'bg-[#5138ee] text-white shadow-[0_2px_6px_rgba(81,56,238,0.3)]'
+                      : 'text-slate-600 hover:text-[#0f1528]'
                   }`}
                 >
-                  {isLoading && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
-                  <span>{opt.label}</span>
+                  {btn.label}
                 </button>
               );
             })}
           </div>
+
+          <ChartTypeToggle
+            value={chartType}
+            onChange={onChartTypeChange}
+            label="Financial chart type"
+          />
         </div>
       </div>
 
-      {/* Metric selectors & Chart */}
-      <div
-        id="panel-analytics"
-        role="tabpanel"
-        aria-labelledby={isFinancialTab ? 'tab-financial' : 'tab-people'}
-        className="mt-4 space-y-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div
-            className="flex flex-wrap items-center gap-2"
-            role="group"
-            aria-label="Metric selectors"
-          >
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Metrics
-            </span>
-            {allMetricsForTab.map((metric) => {
-              const isActive = activeMetrics.some((m) => m.key === metric.key);
-              const summaryVal = computeSummaryValue(metric);
-              return (
-                <button
-                  key={metric.key}
-                  type="button"
-                  onClick={() => toggleMetric(metric.key)}
-                  aria-pressed={isActive}
-                  className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition ${
-                    isActive
-                      ? 'border-slate-300 bg-slate-50 font-semibold text-slate-900'
-                      : 'border-slate-200 bg-white font-medium text-slate-500 opacity-70 hover:opacity-100'
-                  }`}
-                >
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: isActive ? metric.color : '#cbd5e1' }}
-                    aria-hidden="true"
-                  />
-                  <span>{metric.label}</span>
-                  <span className="font-mono text-[11px] text-slate-500">
-                    {formatMetricValue(summaryVal, isFinancialTab)}
-                  </span>
-                </button>
-              );
-            })}
-
-            {activeMetrics.length < allMetricsForTab.length && (
-              <button
-                type="button"
-                onClick={selectAllMetricsForTab}
-                className="rounded-md px-2 py-1 text-[11px] font-semibold text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline"
+      {/* Clean Legend (+ period summary when expanded) */}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {FINANCIAL_METRICS.map((metric) => {
+            const visible = activeMetrics.some((m) => m.key === metric.key);
+            return (
+              <span
+                key={metric.key}
+                className={`inline-flex items-center gap-1.5 text-[11.5px] font-medium transition ${
+                  visible ? 'text-slate-600' : 'text-slate-400 line-through'
+                }`}
               >
-                Select all
-              </button>
-            )}
-          </div>
-
-          <span className="font-mono text-[11px] text-slate-400">
-            {isFinancialTab
-              ? 'Period sum (Collected) · Snapshot (Balance)'
-              : 'Point-in-time snapshot'}
-          </span>
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: visible ? metric.color : '#cbd5e1' }}
+                  aria-hidden="true"
+                />
+                <span>{metric.label}</span>
+              </span>
+            );
+          })}
         </div>
 
-        {fetchError && (
-          <div
-            role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
-          >
-            {fetchError}
+        {expanded && (
+          <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-500">
+            <span>
+              Period Collected:{' '}
+              <strong className="font-semibold text-emerald-700">
+                {formatETB(periodCollectedSum)}
+              </strong>
+            </span>
+            <span>
+              Latest Balance:{' '}
+              <strong className="font-semibold text-[#5138ee]">
+                {formatETB(latestOutstanding)}
+              </strong>
+            </span>
           </div>
         )}
+      </div>
 
-        <div
-          className={`h-80 w-full transition-opacity ${loadingRange ? 'opacity-60' : 'opacity-100'}`}
-          role="img"
-          aria-label={
-            isFinancialTab
-              ? 'Financial analytics chart in ETB'
-              : 'People analytics chart showing trainee and approval counts'
-          }
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            {currentChartType === 'line' ? (
-              <LineChart data={chartRows} margin={{ top: 16, right: 20, left: 4, bottom: 8 }}>
-                {renderSharedAxesAndTooltip({ stroke: '#cbd5e1', strokeWidth: 1 })}
-                {activeMetrics.map((metric) => (
-                  <Line
-                    key={metric.key}
-                    type="linear"
-                    dataKey={metric.key}
-                    name={metric.label}
-                    stroke={metric.color}
-                    strokeWidth={2.25}
-                    dot={false}
-                    activeDot={{ r: 5, strokeWidth: 2, stroke: '#ffffff', fill: metric.color }}
+      <div
+        className={`mt-4 w-full min-w-0 ${expanded ? 'h-[330px]' : 'h-[272px]'}`}
+        role="img"
+        aria-label="Financial analytics chart in ETB"
+      >
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+          {chartType === 'bar' ? (
+            <BarChart
+              data={rows}
+              barGap={6}
+              margin={{ top: 18, right: 16, left: 2, bottom: 4 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#eef2f6" vertical={false} />
+              <XAxis
+                dataKey="label"
+                tick={{ fontSize: 11, fill: '#64748b' }}
+                tickLine={false}
+                tickMargin={10}
+                axisLine={{ stroke: '#e2e8f0' }}
+                minTickGap={20}
+              />
+              <YAxis
+                tick={{ fontSize: 11, fill: '#64748b' }}
+                tickLine={false}
+                tickMargin={8}
+                axisLine={false}
+                width={54}
+                domain={[0, yMax]}
+                ticks={yTicks}
+                tickFormatter={formatCompactTick}
+              />
+              <Tooltip
+                cursor={{ fill: '#f4f6fb' }}
+                content={(props) => (
+                  <CustomTooltip
+                    {...(props as TooltipContentProps<number, string>)}
+                    isFinancial
                   />
-                ))}
-              </LineChart>
-            ) : (
-              <BarChart data={chartRows} margin={{ top: 16, right: 20, left: 4, bottom: 8 }}>
-                {renderSharedAxesAndTooltip({ fill: '#f1f5f9' })}
-                {activeMetrics.map((metric) => (
-                  <Bar
-                    key={metric.key}
-                    dataKey={metric.key}
-                    name={metric.label}
-                    fill={metric.color}
-                    radius={[4, 4, 0, 0]}
-                    maxBarSize={32}
+                )}
+              />
+              {activeMetrics.map((metric) => (
+                <Bar
+                  key={metric.key}
+                  dataKey={metric.key}
+                  name={metric.label}
+                  fill={metric.color}
+                  radius={[5, 5, 0, 0]}
+                  maxBarSize={singleMetric ? 40 : 28}
+                />
+              ))}
+            </BarChart>
+          ) : singleMetric ? (
+            <AreaChart data={rows} margin={{ top: 20, right: 20, left: 2, bottom: 4 }}>
+              <defs>
+                <linearGradient id={`fin-grad-${singleMetric.key}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={singleMetric.color} stopOpacity="0.22" />
+                  <stop offset="100%" stopColor={singleMetric.color} stopOpacity="0.01" />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#eef2f6" vertical={false} />
+              <XAxis
+                dataKey="label"
+                tick={{ fontSize: 11, fill: '#64748b' }}
+                tickLine={false}
+                tickMargin={10}
+                padding={{ left: 16, right: 16 }}
+                axisLine={{ stroke: '#e2e8f0' }}
+                minTickGap={20}
+              />
+              <YAxis
+                tick={{ fontSize: 11, fill: '#64748b' }}
+                tickLine={false}
+                tickMargin={8}
+                axisLine={false}
+                width={54}
+                domain={[0, yMax]}
+                ticks={yTicks}
+                tickFormatter={formatCompactTick}
+              />
+              <Tooltip
+                cursor={{ stroke: '#cbd5e1', strokeWidth: 1, strokeDasharray: '4 4' }}
+                content={(props) => (
+                  <CustomTooltip
+                    {...(props as TooltipContentProps<number, string>)}
+                    isFinancial
                   />
-                ))}
-              </BarChart>
-            )}
-          </ResponsiveContainer>
-        </div>
+                )}
+              />
+              <Area
+                type="monotone"
+                dataKey={singleMetric.key}
+                name={singleMetric.label}
+                stroke={singleMetric.color}
+                strokeWidth={2.5}
+                fill={`url(#fin-grad-${singleMetric.key})`}
+                dot={
+                  rows.length <= 12
+                    ? { r: 3.5, fill: '#ffffff', stroke: singleMetric.color, strokeWidth: 2 }
+                    : false
+                }
+                activeDot={{ r: 5.5, fill: singleMetric.color, stroke: '#ffffff', strokeWidth: 2 }}
+              />
+            </AreaChart>
+          ) : (
+            <LineChart data={rows} margin={{ top: 20, right: 20, left: 2, bottom: 4 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#eef2f6" vertical={false} />
+              <XAxis
+                dataKey="label"
+                tick={{ fontSize: 11, fill: '#64748b' }}
+                tickLine={false}
+                tickMargin={10}
+                padding={{ left: 16, right: 16 }}
+                axisLine={{ stroke: '#e2e8f0' }}
+                minTickGap={20}
+              />
+              <YAxis
+                tick={{ fontSize: 11, fill: '#64748b' }}
+                tickLine={false}
+                tickMargin={8}
+                axisLine={false}
+                width={54}
+                domain={[0, yMax]}
+                ticks={yTicks}
+                tickFormatter={formatCompactTick}
+              />
+              <Tooltip
+                cursor={{ stroke: '#cbd5e1', strokeWidth: 1, strokeDasharray: '4 4' }}
+                content={(props) => (
+                  <CustomTooltip
+                    {...(props as TooltipContentProps<number, string>)}
+                    isFinancial
+                  />
+                )}
+              />
+              {activeMetrics.map((metric) => (
+                <Line
+                  key={metric.key}
+                  type="monotone"
+                  dataKey={metric.key}
+                  name={metric.label}
+                  stroke={metric.color}
+                  strokeWidth={2.25}
+                  dot={
+                    rows.length <= 12
+                      ? { r: 3.5, fill: '#ffffff', stroke: metric.color, strokeWidth: 2 }
+                      : false
+                  }
+                  activeDot={{ r: 5.5, fill: metric.color, stroke: '#ffffff', strokeWidth: 2 }}
+                />
+              ))}
+            </LineChart>
+          )}
+        </ResponsiveContainer>
+      </div>
 
-        <div className="sr-only">
-          <table>
-            <caption>
-              {isFinancialTab ? 'Financial Analytics' : 'People Analytics'} (
-              {currentRangeMeta.label})
-            </caption>
-            <thead>
-              <tr>
-                <th>Period</th>
+      <div className="sr-only">
+        <table>
+          <caption>Financial Analytics ({rangeMeta?.shortLabel ?? analytics.range})</caption>
+          <thead>
+            <tr>
+              <th>Period</th>
+              {activeMetrics.map((m) => (
+                <th key={m.key}>{m.label}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={String(row.key)}>
+                <td>{String(row.fullLabel)}</td>
                 {activeMetrics.map((m) => (
-                  <th key={m.key}>{m.label}</th>
+                  <td key={m.key}>{formatETB(Number(row[m.key] ?? 0))}</td>
                 ))}
               </tr>
-            </thead>
-            <tbody>
-              {chartRows.map((row) => (
-                <tr key={String(row.key)}>
-                  <td>{String(row.fullLabel)}</td>
-                  {activeMetrics.map((m) => (
-                    <td key={m.key}>
-                      {formatMetricValue(Number(row[m.key] ?? 0), isFinancialTab)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </table>
       </div>
+    </article>
+  );
+}
+
+interface DashboardAnalyticsProps {
+  analytics: DashboardAnalyticsData;
+  canViewFinancial: boolean;
+  loading?: boolean;
+}
+
+export function DashboardAnalytics({
+  analytics,
+  canViewFinancial,
+  loading = false,
+}: DashboardAnalyticsProps) {
+  const [viewMode, setViewMode] = useState<ViewMode>(canViewFinancial ? 'overview' : 'people');
+  const [peopleChartType, setPeopleChartType] = useState<ChartType>('line');
+  const [financialChartType, setFinancialChartType] = useState<ChartType>('bar');
+  const [selectedPeopleMetrics, setSelectedPeopleMetrics] = useState<PeopleMetricKey[]>([
+    'totalTrainees',
+  ]);
+  const [financialFilter, setFinancialFilter] = useState<FinancialFilter>('both');
+
+  const resolvedView: ViewMode = canViewFinancial ? viewMode : 'people';
+
+  return (
+    <section aria-label="Operations Analytics" className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Analytics view mode"
+          className="inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-[#e6eaf2] bg-white p-1 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+        >
+          {canViewFinancial && (
+            <button
+              id="tab-overview"
+              type="button"
+              role="tab"
+              aria-selected={resolvedView === 'overview'}
+              onClick={() => setViewMode('overview')}
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-[12.5px] font-semibold transition ${
+                resolvedView === 'overview'
+                  ? 'bg-gradient-to-r from-[#4e37ec] to-[#6348f5] text-white shadow-[0_4px_12px_-3px_rgba(81,56,238,0.5)]'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-[#0f1528]'
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Overview</span>
+            </button>
+          )}
+
+          <button
+            id="tab-people"
+            type="button"
+            role="tab"
+            aria-selected={resolvedView === 'people'}
+            onClick={() => setViewMode('people')}
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-[12.5px] font-semibold transition ${
+              resolvedView === 'people'
+                ? 'bg-gradient-to-r from-[#4e37ec] to-[#6348f5] text-white shadow-[0_4px_12px_-3px_rgba(81,56,238,0.5)]'
+                : 'text-slate-600 hover:bg-slate-50 hover:text-[#0f1528]'
+            }`}
+          >
+            <Users className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>People Analytics</span>
+          </button>
+
+          {canViewFinancial ? (
+            <button
+              id="tab-financial"
+              type="button"
+              role="tab"
+              aria-selected={resolvedView === 'financial'}
+              onClick={() => setViewMode('financial')}
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-[12.5px] font-semibold transition ${
+                resolvedView === 'financial'
+                  ? 'bg-gradient-to-r from-[#4e37ec] to-[#6348f5] text-white shadow-[0_4px_12px_-3px_rgba(81,56,238,0.5)]'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-[#0f1528]'
+              }`}
+            >
+              <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Financial Analytics</span>
+            </button>
+          ) : (
+            <button
+              id="tab-financial"
+              type="button"
+              role="tab"
+              aria-selected={false}
+              aria-disabled="true"
+              disabled
+              title="Restricted to Super Administrator"
+              className="inline-flex shrink-0 cursor-not-allowed items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-[12.5px] font-medium text-slate-400"
+            >
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Financial Analytics</span>
+            </button>
+          )}
+        </div>
+
+        <span className="font-mono text-[11px] font-medium text-slate-400">
+          {analytics.range === 'yearly' && analytics.people.length > 0
+            ? `${analytics.people[0]!.key} — ${analytics.people[analytics.people.length - 1]!.key}`
+            : `${analytics.summary.rangeStartDate} — ${analytics.summary.rangeEndDate}`}
+        </span>
+      </div>
+
+      {resolvedView === 'overview' && canViewFinancial ? (
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+          <PeopleAnalyticsPanel
+            analytics={analytics}
+            chartType={peopleChartType}
+            onChartTypeChange={setPeopleChartType}
+            selectedMetrics={selectedPeopleMetrics}
+            onSelectedMetricsChange={setSelectedPeopleMetrics}
+            expanded={false}
+            loading={loading}
+          />
+          <FinancialAnalyticsPanel
+            analytics={analytics}
+            chartType={financialChartType}
+            onChartTypeChange={setFinancialChartType}
+            filter={financialFilter}
+            onFilterChange={setFinancialFilter}
+            expanded={false}
+            loading={loading}
+          />
+        </div>
+      ) : resolvedView === 'financial' && canViewFinancial ? (
+        <FinancialAnalyticsPanel
+          analytics={analytics}
+          chartType={financialChartType}
+          onChartTypeChange={setFinancialChartType}
+          filter={financialFilter}
+          onFilterChange={setFinancialFilter}
+          expanded
+          loading={loading}
+        />
+      ) : (
+        <PeopleAnalyticsPanel
+          analytics={analytics}
+          chartType={peopleChartType}
+          onChartTypeChange={setPeopleChartType}
+          selectedMetrics={selectedPeopleMetrics}
+          onSelectedMetricsChange={setSelectedPeopleMetrics}
+          expanded
+          loading={loading}
+        />
+      )}
     </section>
   );
 }

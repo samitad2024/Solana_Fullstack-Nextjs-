@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { analyticsRangeSchema } from '@/application/schemas';
-import { buildAnalyticsBuckets } from '@/application/use-cases/reporting/analytics-buckets';
+import {
+  buildAnalyticsBuckets,
+  buildComparisonWindow,
+} from '@/application/use-cases/reporting/analytics-buckets';
+import {
+  computeMetricTrend,
+  formatTrendLabel,
+} from '@/application/use-cases/reporting/analytics-trends';
 
 describe('Dashboard Analytics Buckets & Schema', () => {
   it('validates allowed analytics date ranges and rejects invalid values', () => {
@@ -79,5 +86,71 @@ describe('Dashboard Analytics Buckets & Schema', () => {
       '2025',
       '2026',
     ]);
+  });
+
+  it('builds exact comparison windows across 30d, 6m, 12m, and yearly ranges', () => {
+    const now = new Date('2026-12-24T01:00:00+03:00');
+
+    const b30 = buildAnalyticsBuckets('30d', now);
+    expect(buildComparisonWindow('30d', b30, now)).toEqual({
+      baselineEnd: '2026-11-24T23:59:59.999+03:00',
+      currentFlowStartDate: '2026-11-25',
+      currentFlowEndDate: '2026-12-24',
+      prevFlowStartDate: '2026-10-26',
+      prevFlowEndDate: '2026-11-24',
+      comparisonLabel: 'vs prior 30 days',
+    });
+
+    const b6 = buildAnalyticsBuckets('6m', now);
+    expect(buildComparisonWindow('6m', b6, now)).toEqual({
+      baselineEnd: '2026-06-30T23:59:59.999+03:00',
+      currentFlowStartDate: '2026-07-01',
+      currentFlowEndDate: '2026-12-31',
+      prevFlowStartDate: '2026-01-01',
+      prevFlowEndDate: '2026-06-30',
+      comparisonLabel: 'vs prior 6 months',
+    });
+
+    const leapNow = new Date('2024-08-15T10:00:00+03:00');
+    const b6Leap = buildAnalyticsBuckets('6m', leapNow);
+    expect(buildComparisonWindow('6m', b6Leap, leapNow)).toMatchObject({
+      baselineEnd: '2024-02-29T23:59:59.999+03:00',
+      prevFlowStartDate: '2023-09-01',
+      prevFlowEndDate: '2024-02-29',
+    });
+
+    const bYear = buildAnalyticsBuckets('yearly', now);
+    expect(buildComparisonWindow('yearly', bYear, now)).toEqual({
+      baselineEnd: '2025-12-31T23:59:59.999+03:00',
+      currentFlowStartDate: '2026-01-01',
+      currentFlowEndDate: '2026-12-31',
+      prevFlowStartDate: '2025-01-01',
+      prevFlowEndDate: '2025-12-31',
+      comparisonLabel: 'vs 2025',
+    });
+  });
+
+  it('computes honest zero-safe trends without dividing by zero', () => {
+    const zeroFlat = computeMetricTrend(0, 0, 'vs prior 6 months');
+    expect(zeroFlat).toMatchObject({ delta: 0, percentageChange: 0, direction: 'flat' });
+    expect(formatTrendLabel(zeroFlat, 'count')).toBe('0%');
+
+    const newGrowth = computeMetricTrend(8, 0, 'vs prior 6 months');
+    expect(newGrowth).toMatchObject({ delta: 8, percentageChange: null, direction: 'up' });
+    expect(formatTrendLabel(newGrowth, 'count')).toBe('+8 new');
+
+    const newCurrency = computeMetricTrend(122000, 0, 'vs prior 6 months');
+    expect(formatTrendLabel(newCurrency, 'currency')).toBe('+ETB 122K new');
+
+    const upPct = computeMetricTrend(8, 7, 'vs prior 6 months');
+    expect(upPct).toMatchObject({ delta: 1, percentageChange: 14, direction: 'up' });
+    expect(formatTrendLabel(upPct, 'count')).toBe('+14%');
+
+    const downPct = computeMetricTrend(1, 2, 'vs prior 6 months');
+    expect(downPct).toMatchObject({ delta: -1, percentageChange: -50, direction: 'down' });
+    expect(formatTrendLabel(downPct, 'count')).toBe('-50%');
+
+    const tinyPct = computeMetricTrend(1005, 1000, 'vs prior 6 months');
+    expect(tinyPct.percentageChange).toBe(0.5);
   });
 });

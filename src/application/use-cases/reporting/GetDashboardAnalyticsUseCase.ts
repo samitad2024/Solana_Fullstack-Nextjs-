@@ -2,13 +2,20 @@ import 'server-only';
 import type {
   AnalyticsRange,
   DashboardAnalytics,
+  DashboardPeriodSummary,
   FinancialAnalyticsPoint,
   PeopleAnalyticsPoint,
 } from '@/domain/entities';
 import { prisma, type PrismaClientOrTx } from '@/infrastructure/prisma/client';
 import { currentYearInAddis } from '@/lib/format/date';
 import { Money } from '@/lib/format/money';
-import { buildAnalyticsBuckets, type AnalyticsBucket } from './analytics-buckets';
+import {
+  buildAnalyticsBuckets,
+  buildComparisonWindow,
+  type AnalyticsBucket,
+  type AnalyticsComparisonWindow,
+} from './analytics-buckets';
+import { computeMetricTrend } from './analytics-trends';
 
 interface PeopleRow {
   key: string;
@@ -24,6 +31,22 @@ interface FinancialRow {
   outstandingBalance: string;
 }
 
+interface FinancialSummaryRow {
+  currentVerified: string;
+  prevVerified: string;
+  allTimeVerified: string;
+  currentOutstanding: string;
+  prevOutstanding: string;
+}
+
+interface PeopleLiveRow {
+  totalTrainees: number;
+  activeRoster: number;
+  cocReady: number;
+  pendingApprovals: number;
+  pendingApprovalsAmount: string;
+}
+
 export interface GetDashboardAnalyticsOptions {
   includeFinancial?: boolean;
   now?: Date;
@@ -31,7 +54,8 @@ export interface GetDashboardAnalyticsOptions {
 
 /**
  * Aggregates historical People and Financial analytics directly from PostgreSQL
- * across 30d (daily), 6m (monthly), 12m (monthly), or yearly time buckets.
+ * across 30d (daily), 6m (monthly), 12m (monthly), or yearly time buckets,
+ * including exact period-over-period KPI trend summaries.
  */
 export class GetDashboardAnalyticsUseCase {
   constructor(private readonly db: PrismaClientOrTx = prisma) {}
@@ -45,6 +69,7 @@ export class GetDashboardAnalyticsUseCase {
 
     const minYearInDb = range === 'yearly' ? await this.findEarliestDataYear(now) : undefined;
     const buckets = buildAnalyticsBuckets(range, now, minYearInDb);
+    const comparison = buildComparisonWindow(range, buckets, now);
     const bucketsJson = JSON.stringify(
       buckets.map((b) => ({
         key: b.key,
@@ -54,19 +79,45 @@ export class GetDashboardAnalyticsUseCase {
         endDate: b.endDate,
       })),
     );
+    const baselineJson = JSON.stringify([
+      {
+        key: 'baseline',
+        bucketStart: comparison.baselineEnd,
+        bucketEnd: comparison.baselineEnd,
+        startDate: comparison.prevFlowStartDate,
+        endDate: comparison.prevFlowEndDate,
+      },
+    ]);
 
-    const [peopleRows, financialRows] = await Promise.all([
+    const [
+      peopleRows,
+      peopleBaselineRows,
+      peopleLive,
+      financialRows,
+      financialSummaryRows,
+    ] = await Promise.all([
       this.queryPeopleSeries(bucketsJson),
+      this.queryPeopleSeries(baselineJson),
+      this.queryPeopleLiveSnapshot(includeFinancial),
       includeFinancial ? this.queryFinancialSeries(bucketsJson) : Promise.resolve(null),
+      includeFinancial ? this.queryFinancialSummary(comparison) : Promise.resolve(null),
     ]);
 
     const people = this.mergePeopleRows(buckets, peopleRows);
     const financial = financialRows ? this.mergeFinancialRows(buckets, financialRows) : null;
+    const summary = this.buildPeriodSummary({
+      comparison,
+      includeFinancial,
+      peopleLive,
+      peopleBaseline: peopleBaselineRows[0],
+      financialSummary: financialSummaryRows?.[0],
+    });
 
     return {
       range,
       people,
       financial,
+      summary,
     };
   }
 
@@ -209,6 +260,150 @@ export class GetDashboardAnalyticsUseCase {
       LEFT JOIN outstanding_by_bucket ob ON ob."key" = b."key"
       ORDER BY b."bucketStart" ASC
     `;
+  }
+
+  private async queryPeopleLiveSnapshot(includeFinancial: boolean): Promise<PeopleLiveRow> {
+    const [totalTrainees, activeRoster, cocReady, pendingAgg] = await Promise.all([
+      this.db.student.count(),
+      this.db.student.count({ where: { status: 'ACTIVE' } }),
+      this.db.student.count({ where: { status: 'COC_READY' } }),
+      this.db.payment.aggregate({
+        where: { verificationStatus: 'PENDING' },
+        _count: { _all: true },
+        ...(includeFinancial ? { _sum: { paidAmount: true } } : {}),
+      }),
+    ]);
+
+    return {
+      totalTrainees,
+      activeRoster,
+      cocReady,
+      pendingApprovals: pendingAgg._count._all,
+      pendingApprovalsAmount: includeFinancial
+        ? Money.fromPrisma(pendingAgg._sum?.paidAmount)
+        : '0.00',
+    };
+  }
+
+  private async queryFinancialSummary(
+    comparison: AnalyticsComparisonWindow,
+  ): Promise<FinancialSummaryRow[]> {
+    return this.db.$queryRaw<FinancialSummaryRow[]>`
+      WITH current_verified AS (
+        SELECT COALESCE(SUM(paid_amount), 0)::text AS total
+        FROM payments
+        WHERE verification_status = 'VERIFIED'
+          AND payment_date >= ${comparison.currentFlowStartDate}::date
+          AND payment_date <= ${comparison.currentFlowEndDate}::date
+      ),
+      prev_verified AS (
+        SELECT COALESCE(SUM(paid_amount), 0)::text AS total
+        FROM payments
+        WHERE verification_status = 'VERIFIED'
+          AND payment_date >= ${comparison.prevFlowStartDate}::date
+          AND payment_date <= ${comparison.prevFlowEndDate}::date
+      ),
+      all_time_verified AS (
+        SELECT COALESCE(SUM(paid_amount), 0)::text AS total
+        FROM payments
+        WHERE verification_status = 'VERIFIED'
+      ),
+      current_outstanding AS (
+        SELECT COALESCE(SUM(remaining_balance), 0)::text AS total
+        FROM students
+      ),
+      prev_student_verified AS (
+        SELECT
+          s.id AS student_id,
+          s.total_fee,
+          COALESCE(SUM(p.paid_amount), 0) AS verified_paid
+        FROM students s
+        LEFT JOIN payments p
+          ON p.student_id = s.id
+         AND p.verification_status = 'VERIFIED'
+         AND COALESCE(p.verified_at, p.updated_at) <= ${comparison.baselineEnd}::timestamptz
+        WHERE s.registered_at <= ${comparison.baselineEnd}::timestamptz
+        GROUP BY s.id, s.total_fee
+      ),
+      prev_outstanding AS (
+        SELECT COALESCE(SUM(GREATEST(0, total_fee - verified_paid)), 0)::text AS total
+        FROM prev_student_verified
+      )
+      SELECT
+        (SELECT total FROM current_verified) AS "currentVerified",
+        (SELECT total FROM prev_verified) AS "prevVerified",
+        (SELECT total FROM all_time_verified) AS "allTimeVerified",
+        (SELECT total FROM current_outstanding) AS "currentOutstanding",
+        (SELECT total FROM prev_outstanding) AS "prevOutstanding"
+    `;
+  }
+
+  private buildPeriodSummary(params: {
+    comparison: AnalyticsComparisonWindow;
+    includeFinancial: boolean;
+    peopleLive: PeopleLiveRow;
+    peopleBaseline: PeopleRow | undefined;
+    financialSummary: FinancialSummaryRow | undefined;
+  }): DashboardPeriodSummary {
+    const { comparison, includeFinancial, peopleLive, peopleBaseline, financialSummary } = params;
+    const label = comparison.comparisonLabel;
+
+    const totalTrainees = computeMetricTrend(
+      peopleLive.totalTrainees,
+      Number(peopleBaseline?.totalTrainees ?? 0),
+      label,
+    );
+    const activeRoster = computeMetricTrend(
+      peopleLive.activeRoster,
+      Number(peopleBaseline?.activeRoster ?? 0),
+      label,
+    );
+    const cocReady = computeMetricTrend(
+      peopleLive.cocReady,
+      Number(peopleBaseline?.cocReady ?? 0),
+      label,
+    );
+    const pendingApprovals = computeMetricTrend(
+      peopleLive.pendingApprovals,
+      Number(peopleBaseline?.pendingApprovals ?? 0),
+      label,
+    );
+
+    if (!includeFinancial || !financialSummary) {
+      return {
+        comparisonLabel: label,
+        rangeStartDate: comparison.currentFlowStartDate,
+        rangeEndDate: comparison.currentFlowEndDate,
+        totalTrainees,
+        activeRoster,
+        cocReady,
+        pendingApprovals,
+        pendingApprovalsAmount: null,
+        verifiedCollected: null,
+        allTimeVerifiedCollected: null,
+        outstandingBalance: null,
+      };
+    }
+
+    const currentVerified = Number(Money.fromPrisma(financialSummary.currentVerified));
+    const prevVerified = Number(Money.fromPrisma(financialSummary.prevVerified));
+    const allTimeVerifiedCollected = Number(Money.fromPrisma(financialSummary.allTimeVerified));
+    const currentOutstanding = Number(Money.fromPrisma(financialSummary.currentOutstanding));
+    const prevOutstanding = Number(Money.fromPrisma(financialSummary.prevOutstanding));
+
+    return {
+      comparisonLabel: label,
+      rangeStartDate: comparison.currentFlowStartDate,
+      rangeEndDate: comparison.currentFlowEndDate,
+      totalTrainees,
+      activeRoster,
+      cocReady,
+      pendingApprovals,
+      pendingApprovalsAmount: Number(Money.fromPrisma(peopleLive.pendingApprovalsAmount)),
+      verifiedCollected: computeMetricTrend(currentVerified, prevVerified, label),
+      allTimeVerifiedCollected,
+      outstandingBalance: computeMetricTrend(currentOutstanding, prevOutstanding, label),
+    };
   }
 
   private mergePeopleRows(buckets: AnalyticsBucket[], rows: PeopleRow[]): PeopleAnalyticsPoint[] {

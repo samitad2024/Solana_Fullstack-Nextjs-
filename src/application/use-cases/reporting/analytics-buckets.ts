@@ -132,6 +132,102 @@ function buildYearlyBuckets(currentYear: number, minYearInDb?: number): Analytic
   return buckets;
 }
 
+export interface AnalyticsComparisonWindow {
+  baselineEnd: string;
+  currentFlowStartDate: string;
+  currentFlowEndDate: string;
+  prevFlowStartDate: string;
+  prevFlowEndDate: string;
+  comparisonLabel: string;
+}
+
+function monthRangeBefore(year: number, month: number, monthCount: number): {
+  startDate: string;
+  endDate: string;
+} {
+  const firstIncludedMonthIndex = year * 12 + (month - 1);
+  const prevEndIndex = firstIncludedMonthIndex - 1;
+  const prevStartIndex = firstIncludedMonthIndex - monthCount;
+
+  const startYear = Math.floor(prevStartIndex / 12);
+  const startMonth = ((prevStartIndex % 12) + 12) % 12 + 1;
+
+  const endYear = Math.floor(prevEndIndex / 12);
+  const endMonth = ((prevEndIndex % 12) + 12) % 12 + 1;
+  const endLastDay = new Date(Date.UTC(endYear, endMonth, 0)).getUTCDate();
+
+  return {
+    startDate: `${startYear}-${pad2(startMonth)}-01`,
+    endDate: `${endYear}-${pad2(endMonth)}-${pad2(endLastDay)}`,
+  };
+}
+
+/**
+ * Computes the matching comparison baseline (`Africa/Addis_Ababa`, UTC+3)
+ * used to calculate period-over-period KPI trends without fabrication.
+ */
+export function buildComparisonWindow(
+  range: AnalyticsRange,
+  buckets: AnalyticsBucket[],
+  now: Date = new Date(),
+): AnalyticsComparisonWindow {
+  const firstBucket = buckets[0];
+  const lastBucket = buckets[buckets.length - 1];
+  const todayStr = formatInTimeZone(now, TZ_NAME, 'yyyy-MM-dd');
+  const currentYear = Number(todayStr.slice(0, 4));
+
+  if (!firstBucket || !lastBucket) {
+    return {
+      baselineEnd: `${todayStr}T00:00:00+03:00`,
+      currentFlowStartDate: todayStr,
+      currentFlowEndDate: todayStr,
+      prevFlowStartDate: todayStr,
+      prevFlowEndDate: todayStr,
+      comparisonLabel: 'vs prior period',
+    };
+  }
+
+  if (range === '30d') {
+    const firstNoonUtc = new Date(`${firstBucket.startDate}T12:00:00Z`);
+    const prevEndDate = subDays(firstNoonUtc, 1).toISOString().slice(0, 10);
+    const prevStartDate = subDays(firstNoonUtc, buckets.length).toISOString().slice(0, 10);
+    return {
+      baselineEnd: `${prevEndDate}T23:59:59.999+03:00`,
+      currentFlowStartDate: firstBucket.startDate,
+      currentFlowEndDate: lastBucket.endDate,
+      prevFlowStartDate: prevStartDate,
+      prevFlowEndDate: prevEndDate,
+      comparisonLabel: 'vs prior 30 days',
+    };
+  }
+
+  if (range === '6m' || range === '12m') {
+    const startYear = Number(firstBucket.startDate.slice(0, 4));
+    const startMonth = Number(firstBucket.startDate.slice(5, 7));
+    const monthCount = range === '6m' ? 6 : 12;
+    const prev = monthRangeBefore(startYear, startMonth, monthCount);
+    return {
+      baselineEnd: `${prev.endDate}T23:59:59.999+03:00`,
+      currentFlowStartDate: firstBucket.startDate,
+      currentFlowEndDate: lastBucket.endDate,
+      prevFlowStartDate: prev.startDate,
+      prevFlowEndDate: prev.endDate,
+      comparisonLabel: range === '6m' ? 'vs prior 6 months' : 'vs prior 12 months',
+    };
+  }
+
+  // Yearly: compare current calendar year against previous calendar year (YoY).
+  const prevYear = currentYear - 1;
+  return {
+    baselineEnd: `${prevYear}-12-31T23:59:59.999+03:00`,
+    currentFlowStartDate: `${currentYear}-01-01`,
+    currentFlowEndDate: `${currentYear}-12-31`,
+    prevFlowStartDate: `${prevYear}-01-01`,
+    prevFlowEndDate: `${prevYear}-12-31`,
+    comparisonLabel: `vs ${prevYear}`,
+  };
+}
+
 /**
  * Generates ordered, timezone-consistent (`Africa/Addis_Ababa`, UTC+3) buckets
  * for dashboard time-series queries.

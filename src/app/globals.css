@@ -3,10 +3,13 @@
 @theme inline {
   --font-sans: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
-  --color-canvas: #f8fafc;
+  --color-canvas: #f4f6fb;
   --color-surface: #ffffff;
-  --color-border-hairline: #e2e8f0;
+  --color-border-hairline: #e6eaf2;
   --color-ink: #0f172a;
+  --color-navy: #0f1528;
+  --color-brand: #5138ee;
+  --color-brand-hover: #442bd6;
 }
 
 @layer base {
@@ -27,18 +30,30 @@
 }
 
 .machinery-border {
-  border: 1px solid #e2e8f0;
-  transition: all 0.15s ease-in-out;
+  border: 1px solid #e6eaf2;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
 
 .machinery-border:hover {
-  border-color: #cbd5e1;
+  border-color: #d0d7e6;
 }
 
 .card-minimal {
   background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.75rem;
+  border: 1px solid #e6eaf2;
+  border-radius: 0.875rem;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.03),
+    0 4px 16px rgba(15, 23, 42, 0.025);
+}
+
+.card-elevated {
+  background-color: #ffffff;
+  border: 1px solid #e6eaf2;
+  border-radius: 1rem;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 8px 24px -6px rgba(15, 23, 42, 0.045);
 }
 
 @media print {

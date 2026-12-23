@@ -484,9 +484,20 @@ describe('§5 Payment & Reporting Use Cases Integration', () => {
       acknowledgeOutstandingBalance: true,
     });
 
-    // Sub-admin scope: financial is null
+    // Sub-admin scope: financial is null and summary redacts all monetary metrics
     const subAnalytics = await getDashboardAnalytics.execute('6m', { includeFinancial: false });
     expect(subAnalytics.financial).toBeNull();
+    expect(subAnalytics.summary.verifiedCollected).toBeNull();
+    expect(subAnalytics.summary.allTimeVerifiedCollected).toBeNull();
+    expect(subAnalytics.summary.outstandingBalance).toBeNull();
+    expect(subAnalytics.summary.pendingApprovalsAmount).toBeNull();
+    expect(subAnalytics.summary.totalTrainees).toMatchObject({
+      current: 2,
+      previous: 0,
+      delta: 2,
+      percentageChange: null,
+      direction: 'up',
+    });
     expect(subAnalytics.people).toHaveLength(6);
     const latestPeople = subAnalytics.people[5];
     expect(latestPeople).toMatchObject({
@@ -504,6 +515,14 @@ describe('§5 Payment & Reporting Use Cases Integration', () => {
       verifiedCollected: 20000,
       outstandingBalance: 60000, // (50k - 20k) + 30k = 60k
     });
+    expect(superAnalytics.summary.verifiedCollected).toMatchObject({
+      current: 20000,
+      previous: 0,
+      delta: 20000,
+      direction: 'up',
+    });
+    expect(superAnalytics.summary.outstandingBalance?.current).toBe(60000);
+    expect(superAnalytics.summary.pendingApprovalsAmount).toBe(10000);
 
     void p2;
   });
