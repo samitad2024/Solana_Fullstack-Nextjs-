@@ -389,3 +389,5 @@ export const proofUploadSchema = z
     mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
   })
   .strict();
+
+export const analyticsRangeSchema = z.enum(['30d', '6m', '12m', 'yearly']);

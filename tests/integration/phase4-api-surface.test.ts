@@ -12,6 +12,7 @@ import { PATCH as paymentVerifyPatch } from '@/app/api/v1/payments/[id]/verify/r
 import { GET as paymentsGet, POST as paymentsPost } from '@/app/api/v1/payments/route';
 import { GET as cocReportGet } from '@/app/api/v1/reports/coc-ready/route';
 import { GET as financialReportGet } from '@/app/api/v1/reports/financial/route';
+import { GET as analyticsGet } from '@/app/api/v1/analytics/route';
 import { GET as statsGet } from '@/app/api/v1/stats/route';
 import { GET as studentByIdGet, PATCH as studentByIdPatch } from '@/app/api/v1/students/[id]/route';
 import { PATCH as studentStatusPatch } from '@/app/api/v1/students/[id]/status/route';
@@ -370,6 +371,34 @@ describe('§7–§12 API Surface Integration', () => {
     const auditText = await auditRes.text();
     expect(auditText).not.toContain('passwordHash');
     expect(auditText).not.toContain('$argon2');
+
+    // Dashboard Analytics RBAC & validation
+    activeCookieToken = undefined;
+    expect(
+      (await analyticsGet(makeReq('http://localhost:3000/api/v1/analytics?range=6m', 'GET'))).status,
+    ).toBe(401);
+
+    activeCookieToken = subAToken;
+    expect(
+      (await analyticsGet(makeReq('http://localhost:3000/api/v1/analytics?range=bad', 'GET')))
+        .status,
+    ).toBe(400);
+    const subAnalyticsRes = await analyticsGet(
+      makeReq('http://localhost:3000/api/v1/analytics?range=6m', 'GET'),
+    );
+    expect(subAnalyticsRes.status).toBe(200);
+    const subAnalyticsBody = await subAnalyticsRes.json();
+    expect(subAnalyticsBody.people).toHaveLength(6);
+    expect(subAnalyticsBody.financial).toBeNull();
+
+    activeCookieToken = superToken;
+    const superAnalyticsRes = await analyticsGet(
+      makeReq('http://localhost:3000/api/v1/analytics?range=yearly', 'GET'),
+    );
+    expect(superAnalyticsRes.status).toBe(200);
+    const superAnalyticsBody = await superAnalyticsRes.json();
+    expect(superAnalyticsBody.people.length).toBeGreaterThanOrEqual(5);
+    expect(superAnalyticsBody.financial.length).toBeGreaterThanOrEqual(5);
   });
 });
 

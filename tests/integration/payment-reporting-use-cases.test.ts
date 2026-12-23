@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   GetAuditLogsUseCase,
   GetCOCReadyReportUseCase,
+  GetDashboardAnalyticsUseCase,
   GetPaymentsUseCase,
   GetStudentsUseCase,
   GetSystemStatsUseCase,
@@ -45,6 +46,7 @@ describe('§5 Payment & Reporting Use Cases Integration', () => {
   const getPayments = new GetPaymentsUseCase(paymentRepo);
   const getStudents = new GetStudentsUseCase(studentRepo, paymentRepo, sequenceRepo);
   const getStats = new GetSystemStatsUseCase(prisma);
+  const getDashboardAnalytics = new GetDashboardAnalyticsUseCase(prisma);
   const updateStatus = new UpdateStudentStatusUseCase(txManager);
   const getCocReport = new GetCOCReadyReportUseCase(studentRepo, paymentRepo);
   const getAuditLogs = new GetAuditLogsUseCase(auditRepo);
@@ -409,6 +411,90 @@ describe('§5 Payment & Reporting Use Cases Integration', () => {
     await expect(resetDb.execute(actors.superAdmin, 'WRONG')).rejects.toThrow(ValidationError);
     await resetDb.execute(actors.superAdmin, 'RESET_DEV_DATABASE');
     expect(await prisma.user.count()).toBe(0);
+  });
+
+  it('GetDashboardAnalyticsUseCase aggregates historical People and Financial series accurately from DB', async () => {
+    const s1 = await registerStudent.execute(
+      {
+        firstName: 'Abebe',
+        middleName: 'Kebede',
+        lastName: 'Tadesse',
+        gender: 'Male',
+        phone: '+251911223344',
+        program: 'Heavy',
+        machineryCategory: 'Excavator',
+        licenseType: 'L3',
+        totalFee: '50000.00',
+      },
+      actors.subAdminA,
+    );
+    const s2 = await registerStudent.execute(
+      {
+        firstName: 'Tigist',
+        middleName: 'Mulugeta',
+        lastName: 'Alemu',
+        gender: 'Female',
+        phone: '+251922334455',
+        program: 'Heavy',
+        machineryCategory: 'Loader',
+        licenseType: 'L2',
+        totalFee: '30000.00',
+      },
+      actors.subAdminA,
+    );
+
+    const p1 = await recordPayment.execute(
+      {
+        studentId: s1.student.id,
+        paymentCategory: 'FIRST_ROUND',
+        paidAmount: '20000.00',
+        payerName: 'Abebe',
+        paidAccount: '0911223344',
+        paymentMethod: 'CBE',
+        transactionNumber: 'TX-HIST-1',
+      },
+      actors.subAdminA,
+    );
+    const p2 = await recordPayment.execute(
+      {
+        studentId: s2.student.id,
+        paymentCategory: 'FIRST_ROUND',
+        paidAmount: '10000.00',
+        payerName: 'Tigist',
+        paidAccount: '0922334455',
+        paymentMethod: 'CASH',
+        transactionNumber: 'TX-HIST-2',
+      },
+      actors.subAdminA,
+    );
+
+    await verifyPayment.execute(p1.id, actors.superAdmin);
+    await updateStatus.execute(s1.student.id, 'COC_READY', actors.superAdmin, {
+      acknowledgeOutstandingBalance: true,
+    });
+
+    // Sub-admin scope: financial is null
+    const subAnalytics = await getDashboardAnalytics.execute('6m', { includeFinancial: false });
+    expect(subAnalytics.financial).toBeNull();
+    expect(subAnalytics.people).toHaveLength(6);
+    const latestPeople = subAnalytics.people[5];
+    expect(latestPeople).toMatchObject({
+      totalTrainees: 2,
+      activeRoster: 1,
+      cocReady: 1,
+      pendingApprovals: 1, // p2 is still PENDING
+    });
+
+    // Super-admin scope: financial matches verified & outstanding balances
+    const superAnalytics = await getDashboardAnalytics.execute('30d', { includeFinancial: true });
+    expect(superAnalytics.financial).toHaveLength(30);
+    const latestFin = superAnalytics.financial?.[29];
+    expect(latestFin).toMatchObject({
+      verifiedCollected: 20000,
+      outstandingBalance: 60000, // (50k - 20k) + 30k = 60k
+    });
+
+    void p2;
   });
 });
 

@@ -11,6 +11,7 @@ export * from './use-cases/payments/VerifyPaymentUseCase';
 export * from './use-cases/payments/RejectPaymentUseCase';
 export * from './use-cases/payments/GetPaymentsUseCase';
 export * from './use-cases/reporting/GetSystemStatsUseCase';
+export * from './use-cases/reporting/GetDashboardAnalyticsUseCase';
 export * from './use-cases/reporting/GetCOCReadyReportUseCase';
 export * from './use-cases/reporting/GetAuditLogsUseCase';
 export * from './use-cases/users/GetUsersUseCase';

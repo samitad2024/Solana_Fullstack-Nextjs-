@@ -1,9 +1,8 @@
 import Link from 'next/link';
 import { Award, CheckCircle2, Clock, Users, Wallet, AlertCircle } from 'lucide-react';
-import { RevenueTrendsChart, type RevenuePoint } from '@/components/dashboard/revenue-trends-chart';
+import { DashboardAnalytics } from '@/components/dashboard/dashboard-analytics';
 import { StatCard } from '@/components/ui/stat-card';
 import { createContainer } from '@/infrastructure/container';
-import { prisma } from '@/infrastructure/prisma/client';
 import { formatETB } from '@/lib/format/money';
 import { getSession } from '@/server/auth/get-session';
 
@@ -16,27 +15,10 @@ export default async function DashboardPage() {
   const isSuperAdmin = session.user.role === 'SUPER_ADMIN';
   const container = createContainer();
 
-  const stats = await container.getSystemStats.execute();
-
-  const monthlySeries: RevenuePoint[] = [];
-  if (isSuperAdmin) {
-    const rows = await prisma.$queryRaw<Array<{ month: string; total: string }>>`
-      SELECT month, total
-      FROM (
-        SELECT to_char(date_trunc('month', payment_date), 'YYYY-MM') AS month,
-               COALESCE(SUM(paid_amount), 0)::text AS total
-        FROM payments
-        WHERE verification_status = 'VERIFIED'
-        GROUP BY 1
-        ORDER BY 1 DESC
-        LIMIT 12
-      ) recent
-      ORDER BY month ASC
-    `;
-    for (const r of rows) {
-      monthlySeries.push({ month: r.month, amount: Number(r.total) });
-    }
-  }
+  const [stats, initialAnalytics] = await Promise.all([
+    container.getSystemStats.execute(),
+    container.getDashboardAnalytics.execute('12m', { includeFinancial: isSuperAdmin }),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -102,7 +84,7 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      {isSuperAdmin && monthlySeries.length > 0 && <RevenueTrendsChart data={monthlySeries} />}
+      <DashboardAnalytics initialData={initialAnalytics} canViewFinancial={isSuperAdmin} />
     </div>
   );
 }
