@@ -30,12 +30,12 @@ export function ReceiptDialog({
 
   return (
     <div
-      className="print-modal-root fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="print-modal-root fixed inset-0 z-50 flex items-center justify-center bg-[#0f1528]/55 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="receipt-dialog-title"
     >
-      <div className="print-modal-card card-minimal max-h-[90vh] w-full max-w-lg overflow-y-auto p-6 shadow-lg">
+      <div className="print-modal-card max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#e6eaf2] bg-white p-6 shadow-[0_24px_48px_-12px_rgba(15,21,40,0.28)]">
         <div className="no-print mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
           <h2 id="receipt-dialog-title" className="text-sm font-bold text-slate-900">
             Payment Receipt

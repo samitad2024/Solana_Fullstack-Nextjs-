@@ -68,7 +68,7 @@ export function LoginForm({ nextPath, sessionEnded = false }: LoginFormProps) {
       )}
 
       <div>
-        <label htmlFor="username" className="block text-xs font-semibold text-slate-700">
+        <label htmlFor="username" className="field-label">
           Username
         </label>
         <input
@@ -82,7 +82,7 @@ export function LoginForm({ nextPath, sessionEnded = false }: LoginFormProps) {
           onChange={(e) => setUsername(e.target.value)}
           aria-invalid={Boolean(usernameError)}
           aria-describedby={usernameError ? 'username-error' : undefined}
-          className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 disabled:bg-slate-100"
+          className="input-field mt-1.5 block h-10 w-full px-3 text-sm"
           placeholder="Enter your operator username"
         />
         {usernameError && (
@@ -93,7 +93,7 @@ export function LoginForm({ nextPath, sessionEnded = false }: LoginFormProps) {
       </div>
 
       <div>
-        <label htmlFor="password" className="block text-xs font-semibold text-slate-700">
+        <label htmlFor="password" className="field-label">
           Password
         </label>
         <div className="relative mt-1.5">
@@ -108,7 +108,7 @@ export function LoginForm({ nextPath, sessionEnded = false }: LoginFormProps) {
             defaultValue=""
             aria-invalid={Boolean(passwordError)}
             aria-describedby={passwordError ? 'password-error' : undefined}
-            className="block w-full rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-10 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 disabled:bg-slate-100"
+            className="input-field block h-10 w-full py-2 pl-3 pr-10 text-sm"
             placeholder="Enter your password"
           />
           <button
@@ -131,11 +131,7 @@ export function LoginForm({ nextPath, sessionEnded = false }: LoginFormProps) {
         )}
       </div>
 
-      <button
-        type="submit"
-        disabled={isPending || isLocked}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <button type="submit" disabled={isPending || isLocked} className="btn-primary h-10 w-full text-sm">
         {isPending ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

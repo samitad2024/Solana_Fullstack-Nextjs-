@@ -78,12 +78,12 @@ export function RecordPaymentDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f1528]/55 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="record-payment-title"
     >
-      <div className="card-minimal max-h-[90vh] w-full max-w-lg overflow-y-auto p-6 shadow-lg">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#e6eaf2] bg-white p-6 shadow-[0_24px_48px_-12px_rgba(15,21,40,0.28)]">
         <div className="flex items-start justify-between border-b border-slate-200 pb-3">
           <div>
             <h2 id="record-payment-title" className="text-base font-bold text-slate-900">
@@ -139,7 +139,7 @@ export function RecordPaymentDialog({
                 required
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-sm"
+                className="input-field mt-1 w-full px-3 py-2 font-mono text-sm"
               />
             </div>
             <div>
@@ -147,7 +147,7 @@ export function RecordPaymentDialog({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                className="input-field mt-1 w-full px-3 py-2 text-sm"
               >
                 <option value="FIRST_ROUND">First Round</option>
                 <option value="SECOND_ROUND">Second Round</option>
@@ -160,7 +160,7 @@ export function RecordPaymentDialog({
               <select
                 value={method}
                 onChange={(e) => setMethod(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                className="input-field mt-1 w-full px-3 py-2 text-sm"
               >
                 <option value="CASH">Cash</option>
                 <option value="TELEBIRR">Telebirr</option>
@@ -179,7 +179,7 @@ export function RecordPaymentDialog({
                 required
                 value={paymentDate}
                 onChange={(e) => setPaymentDate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-sm"
+                className="input-field mt-1 w-full px-3 py-2 font-mono text-sm"
               />
             </div>
             <div>
@@ -188,7 +188,7 @@ export function RecordPaymentDialog({
                 required
                 value={payerName}
                 onChange={(e) => setPayerName(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                className="input-field mt-1 w-full px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -199,7 +199,7 @@ export function RecordPaymentDialog({
                 required
                 value={paidAccount}
                 onChange={(e) => setPaidAccount(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                className="input-field mt-1 w-full px-3 py-2 text-sm"
               />
             </div>
             <div className="sm:col-span-2">
@@ -210,7 +210,7 @@ export function RecordPaymentDialog({
                 placeholder="Optional"
                 value={txNumber}
                 onChange={(e) => setTxNumber(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-sm"
+                className="input-field mt-1 w-full px-3 py-2 font-mono text-sm"
               />
             </div>
           </div>
@@ -219,14 +219,14 @@ export function RecordPaymentDialog({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700"
+              className="btn-secondary"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+              className="btn-primary text-xs"
             >
               {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
               <span>Record Payment</span>

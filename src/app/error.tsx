@@ -10,28 +10,25 @@ export default function GlobalError({
   reset: () => void;
 }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="card-minimal w-full max-w-md p-6 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
-          <AlertTriangle className="h-6 w-6" aria-hidden="true" />
+    <main className="flex min-h-screen items-center justify-center bg-[#f4f6fb] px-4">
+      <div className="card-elevated w-full max-w-md p-8 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 ring-1 ring-rose-100">
+          <AlertTriangle className="h-5 w-5" aria-hidden="true" />
         </div>
-        <h1 className="mt-4 text-lg font-bold text-slate-900">Something went wrong</h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <h1 className="mt-4 text-lg font-bold tracking-tight text-[#0f1528]">
+          Something went wrong
+        </h1>
+        <p className="mt-2 text-[13px] text-slate-500">
           An unexpected error occurred while rendering this page.
         </p>
         {error.digest && (
-          <p className="mt-2 font-mono text-xs text-slate-500">Reference: {error.digest}</p>
+          <p className="mt-2 font-mono text-xs text-slate-400">Reference: {error.digest}</p>
         )}
-        <button
-          type="button"
-          onClick={() => reset()}
-          className="mt-6 inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-        >
+        <button type="button" onClick={() => reset()} className="btn-primary mt-6">
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
-          Try again
+          <span>Try again</span>
         </button>
       </div>
     </main>
   );
 }
-

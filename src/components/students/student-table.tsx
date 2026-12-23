@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Search, UserPlus, Users, Wallet } from 'lucide-react';
+import { ChevronDown, Search, UserPlus, Users, Wallet } from 'lucide-react';
 import type { Student } from '@/domain/entities';
 import { getStudentFullName } from '@/domain/entities';
 import { formatETB, Money } from '@/lib/format/money';
@@ -21,6 +21,35 @@ interface StudentTableProps {
   provisionalCode: string;
   todayDate: string;
   openRegisterInitially?: boolean;
+}
+
+function FilterSelect({
+  ariaLabel,
+  value,
+  onChange,
+  children,
+}: {
+  ariaLabel: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="relative">
+      <select
+        aria-label={ariaLabel}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="input-field h-9 appearance-none pl-3 pr-8 text-xs font-semibold"
+      >
+        {children}
+      </select>
+      <ChevronDown
+        className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+        aria-hidden="true"
+      />
+    </div>
+  );
 }
 
 export function StudentTable({
@@ -76,30 +105,30 @@ export function StudentTable({
   const endIdx = Math.min(total, page * pageSize);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">
+          <h1 className="page-title">
             {searchParams.get('status') === 'COC_READY' ? 'COC Ready Roster' : 'Trainee Roster'}
           </h1>
-          <p className="text-xs text-slate-500">
+          <p className="page-subtitle">
             Search by name, code, phone, transaction number, or receipt number
           </p>
         </div>
         <button
           type="button"
           onClick={() => setRegisterOpen(true)}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+          className="btn-primary h-10 self-start sm:self-auto"
         >
           <UserPlus className="h-4 w-4" aria-hidden="true" />
           <span>Register trainee</span>
         </button>
       </div>
 
-      <div className="card-minimal flex flex-wrap items-center gap-3 p-3">
-        <div className="relative min-w-[220px] flex-1">
+      <div className="card-elevated flex flex-wrap items-center gap-2.5 p-3.5">
+        <div className="relative min-w-[230px] flex-1">
           <Search
-            className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
             aria-hidden="true"
           />
           <input
@@ -107,36 +136,33 @@ export function StudentTable({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search trainees, TX, or receipt…"
-            className="w-full rounded-lg border border-slate-300 py-1.5 pl-9 pr-3 text-sm"
+            className="input-field h-9 w-full pl-9 pr-3 text-[13px]"
           />
         </div>
-        <select
-          aria-label="Filter by status"
+        <FilterSelect
+          ariaLabel="Filter by status"
           value={searchParams.get('status') ?? 'ALL'}
-          onChange={(e) => updateParam('status', e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium"
+          onChange={(v) => updateParam('status', v)}
         >
           <option value="ALL">All Statuses</option>
           <option value="ACTIVE">Active</option>
           <option value="COC_READY">COC Ready</option>
           <option value="CANCELLED">Cancelled</option>
           <option value="ARCHIVED">Archived</option>
-        </select>
-        <select
-          aria-label="Filter by financial status"
+        </FilterSelect>
+        <FilterSelect
+          ariaLabel="Filter by financial status"
           value={searchParams.get('financialStatus') ?? 'ALL'}
-          onChange={(e) => updateParam('financialStatus', e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium"
+          onChange={(v) => updateParam('financialStatus', v)}
         >
           <option value="ALL">All Balances</option>
           <option value="FULLY_PAID">Fully Paid</option>
           <option value="UNPAID">Unpaid</option>
-        </select>
-        <select
-          aria-label="Filter by category"
+        </FilterSelect>
+        <FilterSelect
+          ariaLabel="Filter by category"
           value={searchParams.get('category') ?? 'ALL'}
-          onChange={(e) => updateParam('category', e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium"
+          onChange={(v) => updateParam('category', v)}
         >
           <option value="ALL">All Categories</option>
           <option value="Excavator">Excavator</option>
@@ -145,22 +171,20 @@ export function StudentTable({
           <option value="Crane">Crane</option>
           <option value="Grader">Grader</option>
           <option value="Forklift">Forklift</option>
-        </select>
-        <select
-          aria-label="Filter by payment verification"
+        </FilterSelect>
+        <FilterSelect
+          ariaLabel="Filter by payment verification"
           value={searchParams.get('verificationStatus') ?? 'ALL'}
-          onChange={(e) => updateParam('verificationStatus', e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium"
+          onChange={(v) => updateParam('verificationStatus', v)}
         >
           <option value="ALL">All Payment States</option>
           <option value="VERIFIED">Has Verified Payment</option>
           <option value="PENDING">Has Pending Payment</option>
-        </select>
-        <select
-          aria-label="Sort trainees"
+        </FilterSelect>
+        <FilterSelect
+          ariaLabel="Sort trainees"
           value={searchParams.get('sort') ?? 'registeredAt.desc'}
-          onChange={(e) => updateParam('sort', e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium"
+          onChange={(v) => updateParam('sort', v)}
         >
           <option value="registeredAt.desc">Newest Registered</option>
           <option value="registeredAt.asc">Oldest Registered</option>
@@ -169,7 +193,7 @@ export function StudentTable({
           <option value="balance.desc">Highest Remaining</option>
           <option value="balance.asc">Lowest Remaining</option>
           <option value="status.asc">Status</option>
-        </select>
+        </FilterSelect>
       </div>
 
       {students.length === 0 ? (
@@ -184,57 +208,82 @@ export function StudentTable({
                 setQuery('');
                 router.replace('/students');
               }}
-              className="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="btn-secondary"
             >
               Clear filters
             </button>
           }
         />
       ) : (
-        <div className="card-minimal overflow-hidden">
+        <div className="card-elevated overflow-hidden">
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
+            <table className="w-full text-left text-[12.5px]">
+              <thead className="table-head">
                 <tr>
-                  <th scope="col" className="px-4 py-3">Code</th>
-                  <th scope="col" className="px-4 py-3">Trainee</th>
-                  <th scope="col" className="px-4 py-3">Category</th>
-                  <th scope="col" className="px-4 py-3">Status</th>
-                  <th scope="col" className="px-4 py-3 text-right">Total Fee</th>
-                  <th scope="col" className="px-4 py-3 text-right">Verified Paid</th>
-                  <th scope="col" className="px-4 py-3 text-right">Remaining</th>
-                  <th scope="col" className="px-4 py-3 text-right">Actions</th>
+                  <th scope="col" className="px-5 py-3.5">
+                    Code
+                  </th>
+                  <th scope="col" className="px-5 py-3.5">
+                    Trainee
+                  </th>
+                  <th scope="col" className="px-5 py-3.5">
+                    Category
+                  </th>
+                  <th scope="col" className="px-5 py-3.5">
+                    Status
+                  </th>
+                  <th scope="col" className="px-5 py-3.5 text-right">
+                    Total Fee
+                  </th>
+                  <th scope="col" className="px-5 py-3.5 text-right">
+                    Verified Paid
+                  </th>
+                  <th scope="col" className="px-5 py-3.5 text-right">
+                    Remaining
+                  </th>
+                  <th scope="col" className="px-5 py-3.5 text-right">
+                    Actions
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-[#eef2f6]">
                 {students.map((s) => (
-                  <tr key={s.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 font-mono font-semibold text-slate-800">
-                      <Link href={`/students/${s.id}`} className="hover:underline">
+                  <tr key={s.id} className="table-row">
+                    <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs font-semibold text-[#0f1528]">
+                      <Link
+                        href={`/students/${s.id}`}
+                        className="transition hover:text-[#5138ee] hover:underline"
+                      >
                         {s.studentId}
                       </Link>
                     </td>
-                    <td className="px-4 py-3">
-                      <Link href={`/students/${s.id}`} className="font-semibold text-slate-900 hover:underline">
+                    <td className="px-5 py-3.5">
+                      <Link
+                        href={`/students/${s.id}`}
+                        className="font-semibold text-[#0f1528] transition hover:text-[#5138ee] hover:underline"
+                      >
                         {getStudentFullName(s)}
                       </Link>
-                      <p className="font-mono text-[11px] text-slate-500">{s.phone}</p>
+                      <p className="mt-0.5 font-mono text-[11px] text-slate-400">{s.phone}</p>
                     </td>
-                    <td className="px-4 py-3 text-slate-700">{s.machineryCategory}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-5 py-3.5 text-slate-600">{s.machineryCategory}</td>
+                    <td className="px-5 py-3.5">
                       <StatusPill status={s.status} />
                     </td>
-                    <td className="px-4 py-3 text-right font-mono">{formatETB(s.totalFee)}</td>
-                    <td className="px-4 py-3 text-right font-mono text-emerald-700">
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs text-slate-700 tabular-nums">
+                      {formatETB(s.totalFee)}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs font-medium text-emerald-600 tabular-nums">
                       {formatETB(s.verifiedPaidAmount)}
                     </td>
                     <td
-                      className={`px-4 py-3 text-right font-mono font-semibold ${Money.isZero(s.remainingBalance) ? 'text-emerald-700' : 'text-amber-700'
-                        }`}
+                      className={`whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs font-semibold tabular-nums ${
+                        Money.isZero(s.remainingBalance) ? 'text-emerald-600' : 'text-amber-700'
+                      }`}
                     >
                       {formatETB(s.remainingBalance)}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-5 py-3.5 text-right">
                       <button
                         type="button"
                         disabled={s.status === 'CANCELLED' || s.status === 'ARCHIVED'}
@@ -244,9 +293,9 @@ export function StudentTable({
                             : undefined
                         }
                         onClick={() => setPaymentStudent(s)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="btn-secondary h-8 px-3 py-0 text-[11.5px]"
                       >
-                        <Wallet className="h-3 w-3" aria-hidden="true" />
+                        <Wallet className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
                         <span>Pay</span>
                       </button>
                     </td>
@@ -256,36 +305,56 @@ export function StudentTable({
             </table>
           </div>
 
-          <div className="divide-y divide-slate-200 md:hidden">
+          <div className="divide-y divide-[#eef2f6] md:hidden">
             {students.map((s) => (
-              <div key={s.id} className="space-y-2 p-4 text-xs">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <Link href={`/students/${s.id}`} className="font-semibold text-slate-900">
+              <div key={s.id} className="space-y-3 p-4 text-xs">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <Link
+                      href={`/students/${s.id}`}
+                      className="text-sm font-semibold text-[#0f1528] hover:text-[#5138ee]"
+                    >
                       {getStudentFullName(s)}
                     </Link>
-                    <p className="font-mono text-[11px] text-slate-500">{s.studentId}</p>
+                    <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                      {s.studentId} · {s.machineryCategory}
+                    </p>
                   </div>
                   <StatusPill status={s.status} />
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Remaining:</span>
-                  <span className="font-mono font-semibold">{formatETB(s.remainingBalance)}</span>
+                <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#f8f9fc] px-3 py-2 text-[11.5px]">
+                  <div>
+                    <span className="text-slate-400">Verified</span>
+                    <p className="font-mono font-semibold text-emerald-600 tabular-nums">
+                      {formatETB(s.verifiedPaidAmount)}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-slate-400">Remaining</span>
+                    <p
+                      className={`font-mono font-semibold tabular-nums ${
+                        Money.isZero(s.remainingBalance) ? 'text-emerald-600' : 'text-amber-700'
+                      }`}
+                    >
+                      {formatETB(s.remainingBalance)}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
                   disabled={s.status === 'CANCELLED' || s.status === 'ARCHIVED'}
                   onClick={() => setPaymentStudent(s)}
-                  className="min-h-[44px] w-full rounded-lg border border-slate-200 font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="btn-secondary min-h-[42px] w-full"
                 >
-                  Record payment
+                  <Wallet className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                  <span>Record payment</span>
                 </button>
               </div>
             ))}
           </div>
 
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
-            <span className="font-mono">
+          <div className="flex items-center justify-between border-t border-[#e6eaf2] bg-[#fafbfd] px-5 py-3 text-xs text-slate-500">
+            <span className="font-mono font-medium tabular-nums">
               {startIdx}–{endIdx} of {total}
             </span>
             <div className="flex items-center gap-2">
@@ -293,7 +362,7 @@ export function StudentTable({
                 type="button"
                 disabled={page <= 1}
                 onClick={() => updateParam('page', String(page - 1))}
-                className="rounded-lg border border-slate-200 px-3 py-1 font-semibold disabled:opacity-40"
+                className="btn-secondary h-8 px-3 py-0"
               >
                 Previous
               </button>
@@ -301,7 +370,7 @@ export function StudentTable({
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => updateParam('page', String(page + 1))}
-                className="rounded-lg border border-slate-200 px-3 py-1 font-semibold disabled:opacity-40"
+                className="btn-secondary h-8 px-3 py-0"
               >
                 Next
               </button>
@@ -324,4 +393,3 @@ export function StudentTable({
     </div>
   );
 }
-

@@ -2,12 +2,12 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Archive, FileDown } from 'lucide-react';
+import { Archive, ChevronDown, FileDown } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Student } from '@/domain/entities';
 import { getStudentFullName } from '@/domain/entities';
 import { generateCOCRosterPdf } from '@/lib/export/coc-roster-pdf';
-import { formatETB } from '@/lib/format/money';
+import { formatETB, Money } from '@/lib/format/money';
 import { logExportAction } from '@/server/actions/report-actions';
 import { archiveStudentsAction } from '@/server/actions/student-actions';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -116,20 +116,16 @@ export function COCRosterView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">COC Candidate Roster</h1>
-          <p className="text-xs text-slate-500">
+          <h1 className="page-title">COC Candidate Roster</h1>
+          <p className="page-subtitle">
             {candidates.length} COC-ready candidate(s) · {selectedIds.length} selected
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleDownloadPdf}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
-          >
-            <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button type="button" onClick={handleDownloadPdf} className="btn-primary h-10">
+            <FileDown className="h-4 w-4" aria-hidden="true" />
             <span>Download PDF</span>
           </button>
           <button
@@ -139,7 +135,7 @@ export function COCRosterView({
               setArchiveNote('');
               setArchiveOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-40"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-4 text-xs font-semibold text-amber-900 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Archive className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Archive Selected</span>
@@ -150,51 +146,66 @@ export function COCRosterView({
       {filterError && (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700"
         >
           {filterError}
         </div>
       )}
 
-      <form onSubmit={handleApplyFilter} className="card-minimal flex flex-wrap items-end gap-3 p-4">
+      <form onSubmit={handleApplyFilter} className="card-elevated flex flex-wrap items-end gap-3.5 p-4">
         <div>
-          <label className="block text-xs font-semibold text-slate-700">COC From</label>
+          <label htmlFor="coc-from-date" className="field-label">
+            COC From
+          </label>
           <input
+            id="coc-from-date"
+            name="fromDate"
             type="date"
             value={filterFrom}
             onChange={(e) => setFilterFrom(e.target.value)}
-            className="mt-1 rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-xs"
+            className="input-field mt-1.5 h-9 px-3 font-mono text-xs"
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-slate-700">COC To</label>
+          <label htmlFor="coc-to-date" className="field-label">
+            COC To
+          </label>
           <input
+            id="coc-to-date"
+            name="toDate"
             type="date"
             value={filterTo}
             onChange={(e) => setFilterTo(e.target.value)}
-            className="mt-1 rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-xs"
+            className="input-field mt-1.5 h-9 px-3 font-mono text-xs"
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-slate-700">Category</label>
-          <select
-            value={filterCategory}
-            onChange={(e) => setFilterCategory(e.target.value)}
-            className="mt-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium"
-          >
-            <option value="ALL">All Categories</option>
-            <option value="Excavator">Excavator</option>
-            <option value="Bulldozer">Bulldozer</option>
-            <option value="Wheel Loader">Wheel Loader</option>
-            <option value="Crane">Crane</option>
-            <option value="Grader">Grader</option>
-            <option value="Forklift">Forklift</option>
-          </select>
+          <label htmlFor="coc-category" className="field-label">
+            Category
+          </label>
+          <div className="relative mt-1.5">
+            <select
+              id="coc-category"
+              name="category"
+              value={filterCategory}
+              onChange={(e) => setFilterCategory(e.target.value)}
+              className="input-field h-9 appearance-none pl-3 pr-8 text-xs font-semibold"
+            >
+              <option value="ALL">All Categories</option>
+              <option value="Excavator">Excavator</option>
+              <option value="Bulldozer">Bulldozer</option>
+              <option value="Wheel Loader">Wheel Loader</option>
+              <option value="Crane">Crane</option>
+              <option value="Grader">Grader</option>
+              <option value="Forklift">Forklift</option>
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+            />
+          </div>
         </div>
-        <button
-          type="submit"
-          className="rounded-lg bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
-        >
+        <button type="submit" className="btn-primary h-9 px-4 text-xs">
           Apply
         </button>
         {(fromDate || toDate || (category && category !== 'ALL')) && (
@@ -206,70 +217,80 @@ export function COCRosterView({
               setFilterCategory('ALL');
               router.replace('/reports/coc-roster');
             }}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="btn-secondary h-9"
           >
             Reset
           </button>
         )}
       </form>
 
-      <div className="card-minimal overflow-x-auto">
-        <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
-            <tr>
-              <th scope="col" className="px-4 py-3">
-                <input
-                  type="checkbox"
-                  aria-label="Select all candidates"
-                  checked={candidates.length > 0 && selectedIds.length === candidates.length}
-                  onChange={(e) => toggleAll(e.target.checked)}
-                />
-              </th>
-              <th scope="col" className="px-4 py-3">
-                Code
-              </th>
-              <th scope="col" className="px-4 py-3">
-                Full Name
-              </th>
-              <th scope="col" className="px-4 py-3">
-                Category
-              </th>
-              <th scope="col" className="px-4 py-3 text-right">
-                Remaining
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200">
-            {candidates.length === 0 ? (
+      <div className="card-elevated overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-[12.5px]">
+            <thead className="table-head">
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
-                  No COC-ready candidates in this range.
-                </td>
+                <th scope="col" className="w-12 px-5 py-3.5">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all candidates"
+                    checked={candidates.length > 0 && selectedIds.length === candidates.length}
+                    onChange={(e) => toggleAll(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 accent-[#5138ee]"
+                  />
+                </th>
+                <th scope="col" className="px-5 py-3.5">
+                  Code
+                </th>
+                <th scope="col" className="px-5 py-3.5">
+                  Full Name
+                </th>
+                <th scope="col" className="px-5 py-3.5">
+                  Category
+                </th>
+                <th scope="col" className="px-5 py-3.5 text-right">
+                  Remaining
+                </th>
               </tr>
-            ) : (
-              candidates.map((c) => (
-                <tr key={c.id}>
-                  <td className="px-4 py-3">
-                    <input
-                      type="checkbox"
-                      aria-label={`Select ${c.studentId}`}
-                      checked={selectedIds.includes(c.id)}
-                      onChange={() => toggleOne(c.id)}
-                    />
-                  </td>
-                  <td className="px-4 py-3 font-mono font-semibold">{c.studentId}</td>
-                  <td className="px-4 py-3 font-semibold text-slate-900">
-                    {getStudentFullName(c)}
-                  </td>
-                  <td className="px-4 py-3">{c.machineryCategory}</td>
-                  <td className="px-4 py-3 text-right font-mono">
-                    {formatETB(c.remainingBalance)}
+            </thead>
+            <tbody className="divide-y divide-[#eef2f6]">
+              {candidates.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-5 py-10 text-center text-[13px] text-slate-500">
+                    No COC-ready candidates in this range.
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                candidates.map((c) => (
+                  <tr key={c.id} className="table-row">
+                    <td className="px-5 py-3.5">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${c.studentId}`}
+                        checked={selectedIds.includes(c.id)}
+                        onChange={() => toggleOne(c.id)}
+                        className="h-4 w-4 rounded border-slate-300 accent-[#5138ee]"
+                      />
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs font-semibold text-[#0f1528]">
+                      {c.studentId}
+                    </td>
+                    <td className="px-5 py-3.5 font-semibold text-[#0f1528]">
+                      {getStudentFullName(c)}
+                    </td>
+                    <td className="px-5 py-3.5 text-slate-600">{c.machineryCategory}</td>
+                    <td
+                      className={`whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs font-semibold tabular-nums ${
+                        Money.isZero(c.remainingBalance) ? 'text-emerald-600' : 'text-amber-700'
+                      }`}
+                    >
+                      {formatETB(c.remainingBalance)}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <ConfirmDialog
@@ -282,7 +303,7 @@ export function COCRosterView({
         onCancel={() => setArchiveOpen(false)}
       >
         <div className="space-y-3 text-xs">
-          <ul className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-amber-950">
+          <ul className="space-y-1.5 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-amber-950">
             <li>
               <span className="font-semibold">Roster:</span> Moves selected candidate(s) out of the
               COC Candidate Roster to <span className="font-semibold">Archived</span> status.
@@ -300,18 +321,18 @@ export function COCRosterView({
           </ul>
 
           {selectedCandidates.length > 0 && (
-            <ul className="max-h-32 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+            <ul className="max-h-32 space-y-1.5 overflow-y-auto rounded-xl border border-[#e6eaf2] bg-[#f8f9fc] p-3">
               {selectedCandidates.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-slate-900">{getStudentFullName(c)}</span>
-                  <span className="font-mono text-[11px] text-slate-500">{c.studentId}</span>
+                  <span className="font-semibold text-[#0f1528]">{getStudentFullName(c)}</span>
+                  <span className="font-mono text-[11px] text-slate-400">{c.studentId}</span>
                 </li>
               ))}
             </ul>
           )}
 
           <div>
-            <label htmlFor="archive-note" className="block font-semibold text-slate-700">
+            <label htmlFor="archive-note" className="field-label">
               Archive note{' '}
               <span className="font-normal text-slate-500">(optional, logged to Audit Trail)</span>
             </label>
@@ -322,9 +343,9 @@ export function COCRosterView({
               value={archiveNote}
               onChange={(e) => setArchiveNote(e.target.value)}
               placeholder="e.g. Completed December 2026 COC evaluation batch"
-              className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-xs"
+              className="input-field mt-1.5 w-full p-2.5 text-xs"
             />
-            <p className="mt-0.5 text-right font-mono text-[11px] text-slate-500">
+            <p className="mt-0.5 text-right font-mono text-[11px] text-slate-400">
               {archiveNote.trim().length}/500
             </p>
           </div>

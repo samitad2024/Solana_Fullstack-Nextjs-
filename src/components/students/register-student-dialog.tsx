@@ -115,12 +115,12 @@ export function RegisterStudentDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f1528]/55 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="register-student-title"
     >
-      <div className="card-minimal max-h-[90vh] w-full max-w-xl overflow-y-auto p-6 shadow-lg">
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#e6eaf2] bg-white p-6 shadow-[0_24px_48px_-12px_rgba(15,21,40,0.28)]">
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
             <h2 id="register-student-title" className="text-base font-bold text-slate-900">
@@ -160,7 +160,7 @@ export function RegisterStudentDialog({
                   required
                   value={form.firstName}
                   onChange={(e) => setForm({ ...form, firstName: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                  className="input-field mt-1 w-full px-3 py-2 text-sm"
                 />
               </div>
               <div>
@@ -169,7 +169,7 @@ export function RegisterStudentDialog({
                   required
                   value={form.middleName}
                   onChange={(e) => setForm({ ...form, middleName: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                  className="input-field mt-1 w-full px-3 py-2 text-sm"
                 />
               </div>
               <div>
@@ -178,7 +178,7 @@ export function RegisterStudentDialog({
                   required
                   value={form.lastName}
                   onChange={(e) => setForm({ ...form, lastName: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                  className="input-field mt-1 w-full px-3 py-2 text-sm"
                 />
               </div>
               <div>
@@ -186,7 +186,7 @@ export function RegisterStudentDialog({
                 <select
                   value={form.gender}
                   onChange={(e) => setForm({ ...form, gender: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                  className="input-field mt-1 w-full px-3 py-2 text-sm"
                 >
                   <option value="Male">Male</option>
                   <option value="Female">Female</option>
@@ -199,7 +199,7 @@ export function RegisterStudentDialog({
                   placeholder="0912345678"
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                  className="input-field mt-1 w-full px-3 py-2 text-sm"
                 />
               </div>
               <div>
@@ -211,7 +211,7 @@ export function RegisterStudentDialog({
                   placeholder="45000"
                   value={form.totalFee}
                   onChange={(e) => setForm({ ...form, totalFee: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-sm"
+                  className="input-field mt-1 w-full px-3 py-2 font-mono text-sm"
                 />
               </div>
               <div>
@@ -219,7 +219,7 @@ export function RegisterStudentDialog({
                 <select
                   value={form.machineryCategory}
                   onChange={(e) => setForm({ ...form, machineryCategory: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                  className="input-field mt-1 w-full px-3 py-2 text-sm"
                 >
                   <option value="Excavator">Excavator</option>
                   <option value="Bulldozer">Bulldozer</option>
@@ -235,7 +235,7 @@ export function RegisterStudentDialog({
                   placeholder="Optional (e.g. Level 3)"
                   value={form.licenseType}
                   onChange={(e) => setForm({ ...form, licenseType: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                  className="input-field mt-1 w-full px-3 py-2 text-sm"
                 />
               </div>
               <div>
@@ -244,7 +244,7 @@ export function RegisterStudentDialog({
                   placeholder="Optional (e.g. Heavy Machinery Operator)"
                   value={form.program}
                   onChange={(e) => setForm({ ...form, program: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                  className="input-field mt-1 w-full px-3 py-2 text-sm"
                 />
               </div>
             </div>
@@ -269,7 +269,7 @@ export function RegisterStudentDialog({
                       required
                       value={form.paidAmount}
                       onChange={(e) => setForm({ ...form, paidAmount: e.target.value })}
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-sm"
+                      className="input-field mt-1 w-full px-3 py-2 font-mono text-sm"
                     />
                   </div>
                   <div>
@@ -277,7 +277,7 @@ export function RegisterStudentDialog({
                     <select
                       value={form.paymentMethod}
                       onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })}
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                      className="input-field mt-1 w-full px-3 py-2 text-sm"
                     >
                       <option value="CASH">Cash</option>
                       <option value="TELEBIRR">Telebirr</option>
@@ -296,7 +296,7 @@ export function RegisterStudentDialog({
                       required
                       value={form.payerName}
                       onChange={(e) => setForm({ ...form, payerName: e.target.value })}
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                      className="input-field mt-1 w-full px-3 py-2 text-sm"
                     />
                   </div>
                   <div>
@@ -307,7 +307,7 @@ export function RegisterStudentDialog({
                       required
                       value={form.paidAccount}
                       onChange={(e) => setForm({ ...form, paidAccount: e.target.value })}
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                      className="input-field mt-1 w-full px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="sm:col-span-2">
@@ -318,7 +318,7 @@ export function RegisterStudentDialog({
                       placeholder="Optional"
                       value={form.transactionNumber}
                       onChange={(e) => setForm({ ...form, transactionNumber: e.target.value })}
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-sm"
+                      className="input-field mt-1 w-full px-3 py-2 font-mono text-sm"
                     />
                   </div>
                 </div>
@@ -334,7 +334,7 @@ export function RegisterStudentDialog({
                   setError(null);
                   setStep(1);
                 }}
-                className="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700"
+                className="btn-secondary"
               >
                 Back
               </button>
@@ -345,7 +345,7 @@ export function RegisterStudentDialog({
               <button
                 type="button"
                 onClick={handleClose}
-                className="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700"
+                className="btn-secondary"
               >
                 Cancel
               </button>
@@ -354,7 +354,7 @@ export function RegisterStudentDialog({
                   key="next-step"
                   type="button"
                   onClick={handleNextStep}
-                  className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                  className="btn-primary text-xs"
                 >
                   Next: Initial Payment
                 </button>

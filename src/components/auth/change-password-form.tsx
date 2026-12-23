@@ -52,7 +52,7 @@ export function ChangePasswordForm({ forced }: ChangePasswordFormProps) {
       )}
 
       <div>
-        <label htmlFor="currentPassword" className="block text-xs font-semibold text-slate-700">
+        <label htmlFor="currentPassword" className="field-label">
           Current Password
         </label>
         <input
@@ -63,12 +63,12 @@ export function ChangePasswordForm({ forced }: ChangePasswordFormProps) {
           required
           value={currentPassword}
           onChange={(e) => setCurrentPassword(e.target.value)}
-          className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+          className="input-field mt-1.5 block h-10 w-full px-3 text-sm"
         />
       </div>
 
       <div>
-        <label htmlFor="newPassword" className="block text-xs font-semibold text-slate-700">
+        <label htmlFor="newPassword" className="field-label">
           New Password
         </label>
         <input
@@ -79,12 +79,12 @@ export function ChangePasswordForm({ forced }: ChangePasswordFormProps) {
           required
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
-          className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+          className="input-field mt-1.5 block h-10 w-full px-3 text-sm"
         />
       </div>
 
       <div>
-        <label htmlFor="confirmPassword" className="block text-xs font-semibold text-slate-700">
+        <label htmlFor="confirmPassword" className="field-label">
           Confirm New Password
         </label>
         <input
@@ -95,11 +95,11 @@ export function ChangePasswordForm({ forced }: ChangePasswordFormProps) {
           required
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
-          className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+          className="input-field mt-1.5 block h-10 w-full px-3 text-sm"
         />
       </div>
 
-      <ul className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+      <ul className="space-y-1.5 rounded-xl border border-[#e6eaf2] bg-[#f8f9fc] p-3 text-xs">
         {[
           { ok: matchesConfirm, label: 'Matches confirmation password' },
         ].map((rule) => (
@@ -117,11 +117,7 @@ export function ChangePasswordForm({ forced }: ChangePasswordFormProps) {
         ))}
       </ul>
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 disabled:opacity-60"
-      >
+      <button type="submit" disabled={isPending} className="btn-primary h-10 w-full text-sm">
         {isPending ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

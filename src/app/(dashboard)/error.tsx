@@ -10,21 +10,18 @@ export default function DashboardError({
   reset: () => void;
 }) {
   return (
-    <div className="card-minimal mx-auto mt-12 max-w-md p-6 text-center">
-      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
-        <AlertTriangle className="h-6 w-6" aria-hidden="true" />
+    <div className="card-elevated mx-auto mt-12 max-w-md p-8 text-center">
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 ring-1 ring-rose-100">
+        <AlertTriangle className="h-5 w-5" aria-hidden="true" />
       </div>
-      <h2 className="mt-4 text-base font-bold text-slate-900">Unable to load this view</h2>
-      <p className="mt-1 text-xs text-slate-600">{error.message || 'Unexpected error.'}</p>
-      <button
-        type="button"
-        onClick={() => reset()}
-        className="mt-5 inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
-      >
+      <h2 className="mt-4 text-base font-bold tracking-tight text-[#0f1528]">
+        Unable to load this view
+      </h2>
+      <p className="mt-1.5 text-[13px] text-slate-500">{error.message || 'Unexpected error.'}</p>
+      <button type="button" onClick={() => reset()} className="btn-primary mt-6">
         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-        Try again
+        <span>Try again</span>
       </button>
     </div>
   );
 }
-

@@ -96,12 +96,12 @@ export function PaymentDetailDialog({
 
   return (
     <div
-      className="print-modal-root fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="print-modal-root fixed inset-0 z-50 flex items-center justify-center bg-[#0f1528]/55 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="payment-detail-title"
     >
-      <div className="print-modal-card card-minimal max-h-[90vh] w-full max-w-xl overflow-y-auto p-6 shadow-lg">
+      <div className="print-modal-card max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#e6eaf2] bg-white p-6 shadow-[0_24px_48px_-12px_rgba(15,21,40,0.28)]">
         <div className="no-print mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
           <div>
             <h2 id="payment-detail-title" className="text-sm font-bold text-slate-900">
@@ -276,7 +276,7 @@ export function PaymentDetailDialog({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="btn-secondary"
           >
             Close
           </button>

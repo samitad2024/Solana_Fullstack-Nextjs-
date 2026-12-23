@@ -104,10 +104,10 @@ export function VerificationQueue({
   return (
     <>
       <div className={detailTarget ? 'no-print space-y-5' : 'space-y-5'}>
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900">Verification Queue</h1>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <h1 className="page-title">Verification Queue</h1>
+            <p className="page-subtitle">
               {role === 'SUPER_ADMIN'
                 ? 'Pending payments awaiting Super Administrator verification (newest first)'
                 : 'Your submitted payments awaiting Super Administrator verification'}
@@ -115,13 +115,15 @@ export function VerificationQueue({
           </div>
 
           {optimisticPayments.length > 0 && (
-            <div className="inline-flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs shadow-xs">
-              <div className="flex items-center gap-1.5 text-amber-700">
-                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+            <div className="card-elevated inline-flex items-center gap-3.5 self-start px-4 py-2.5 text-xs sm:self-auto">
+              <div className="flex items-center gap-2 text-amber-700">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-50 ring-1 ring-amber-200/80">
+                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
                 <span className="font-semibold">{optimisticPayments.length} pending</span>
               </div>
-              <span className="h-3.5 w-px bg-slate-200" aria-hidden="true" />
-              <span className="font-mono font-bold text-slate-900 tabular-nums">
+              <span className="h-4 w-px bg-[#e6eaf2]" aria-hidden="true" />
+              <span className="font-mono text-[13px] font-bold text-[#0f1528] tabular-nums">
                 {formatETB(totalPendingAmount)}
               </span>
             </div>
@@ -135,21 +137,21 @@ export function VerificationQueue({
             description="All submitted installment payments have been reviewed."
           />
         ) : (
-          <div className="space-y-3.5">
+          <div className="space-y-4">
             {optimisticPayments.map((p) => (
               <article
                 key={p.id}
-                className="card-minimal overflow-hidden transition-colors hover:border-slate-300"
+                className="card-elevated machinery-border overflow-hidden"
               >
-                <div className="space-y-4 p-5">
+                <div className="space-y-4 p-5 sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-800">
+                        <span className="rounded-md bg-[#f4f6fb] px-2 py-0.5 font-mono text-[11px] font-bold text-[#0f1528]">
                           {p.paymentId}
                         </span>
                         <StatusPill status={p.verificationStatus} />
-                        <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+                        <span className="rounded-full border border-[#e6eaf2] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
                           {PAYMENT_CATEGORY_LABELS[p.paymentCategory] ?? p.paymentCategory}
                         </span>
                       </div>
@@ -158,70 +160,78 @@ export function VerificationQueue({
                         {p.studentId ? (
                           <Link
                             href={`/students/${p.studentId}`}
-                            className="text-base font-semibold text-slate-900 hover:underline"
+                            className="text-base font-bold text-[#0f1528] transition hover:text-[#5138ee] hover:underline"
                           >
                             {p.studentName ?? 'Trainee'}
                           </Link>
                         ) : (
-                          <span className="text-base font-semibold text-slate-900">
+                          <span className="text-base font-bold text-[#0f1528]">
                             {p.studentName ?? 'Trainee'}
                           </span>
                         )}
-                        <span className="font-mono text-xs text-slate-500">
+                        <span className="font-mono text-xs text-slate-400">
                           {p.studentCode ?? '—'}
                         </span>
                       </div>
                     </div>
 
                     <div className="text-left sm:text-right">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-400">
                         Amount Paid
                       </p>
-                      <p className="mt-0.5 font-mono text-lg font-bold text-slate-900 tabular-nums">
+                      <p className="mt-0.5 font-mono text-xl font-bold tracking-tight text-[#0f1528] tabular-nums">
                         {formatETB(p.paidAmount)}
                       </p>
                     </div>
                   </div>
 
-                  <dl className="grid grid-cols-2 gap-3 rounded-lg border border-slate-100 bg-slate-50/80 px-3.5 py-2.5 text-xs sm:grid-cols-4">
+                  <dl className="grid grid-cols-2 gap-4 rounded-xl border border-[#eef2f6] bg-[#f8f9fc] px-4 py-3 text-xs sm:grid-cols-4">
                     <div className="min-w-0">
-                      <dt className="text-[11px] font-medium text-slate-500">Method &amp; TX</dt>
-                      <dd className="mt-0.5 truncate font-medium text-slate-800">
+                      <dt className="text-[10.5px] font-semibold uppercase tracking-[0.05em] text-slate-400">
+                        Method &amp; TX
+                      </dt>
+                      <dd className="mt-1 truncate font-semibold text-[#0f1528]">
                         {PAYMENT_METHOD_LABELS[p.paymentMethod] ?? p.paymentMethod}
                         {p.transactionNumber ? (
-                          <span className="ml-1 font-mono text-[11px] text-slate-500">
+                          <span className="ml-1 font-mono text-[11px] font-normal text-slate-500">
                             · {p.transactionNumber}
                           </span>
                         ) : null}
                       </dd>
                     </div>
                     <div className="min-w-0">
-                      <dt className="text-[11px] font-medium text-slate-500">Payer / Account</dt>
-                      <dd className="mt-0.5 truncate text-slate-800">
-                        <span className="font-medium">{p.payerName}</span>{' '}
+                      <dt className="text-[10.5px] font-semibold uppercase tracking-[0.05em] text-slate-400">
+                        Payer / Account
+                      </dt>
+                      <dd className="mt-1 truncate text-[#0f1528]">
+                        <span className="font-semibold">{p.payerName}</span>{' '}
                         <span className="font-mono text-[11px] text-slate-500">
                           ({p.paidAccount})
                         </span>
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-[11px] font-medium text-slate-500">Payment Date</dt>
-                      <dd className="mt-0.5 font-mono text-slate-800">{p.paymentDate}</dd>
+                      <dt className="text-[10.5px] font-semibold uppercase tracking-[0.05em] text-slate-400">
+                        Payment Date
+                      </dt>
+                      <dd className="mt-1 font-mono font-medium text-[#0f1528]">{p.paymentDate}</dd>
                     </div>
                     <div className="min-w-0">
-                      <dt className="text-[11px] font-medium text-slate-500">Recorded By</dt>
-                      <dd className="mt-0.5 truncate text-slate-800">
+                      <dt className="text-[10.5px] font-semibold uppercase tracking-[0.05em] text-slate-400">
+                        Recorded By
+                      </dt>
+                      <dd className="mt-1 truncate font-medium text-[#0f1528]">
                         {p.recordedByName ?? 'Operator'}
                       </dd>
                     </div>
                   </dl>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[#eef2f6] pt-3.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setDetailTarget({ payment: p, autoPrint: false })}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
+                        className="btn-secondary h-8 px-3 py-0"
                       >
                         <FileText className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
                         <span>Payment detail</span>
@@ -230,7 +240,7 @@ export function VerificationQueue({
                       <button
                         type="button"
                         onClick={() => setDetailTarget({ payment: p, autoPrint: true })}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
+                        className="btn-secondary h-8 px-3 py-0"
                       >
                         <Printer className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
                         <span>Print</span>
@@ -240,7 +250,7 @@ export function VerificationQueue({
                         <button
                           type="button"
                           onClick={() => setPreviewTarget({ paymentId: p.id, proof: p.proofs[0]! })}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
+                          className="btn-secondary h-8 px-3 py-0"
                         >
                           <ImageIcon className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
                           <span>View proof</span>
@@ -257,7 +267,7 @@ export function VerificationQueue({
                             setRejectReason('');
                             setRejectTarget(p);
                           }}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50/80 px-3 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-60"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60"
                         >
                           <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Reject</span>
@@ -266,7 +276,7 @@ export function VerificationQueue({
                           type="button"
                           disabled={isPending}
                           onClick={() => setVerifyTarget(p)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-60"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white shadow-[0_2px_6px_rgba(5,150,105,0.25)] transition hover:bg-emerald-700 disabled:opacity-60"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Verify</span>
@@ -336,9 +346,9 @@ export function VerificationQueue({
             value={rejectReason}
             onChange={(e) => setRejectReason(e.target.value)}
             placeholder="Enter rejection reason (5–500 characters)…"
-            className="w-full rounded-lg border border-slate-300 p-2 text-xs"
+            className="input-field w-full p-2.5 text-xs"
           />
-          <p className="mt-1 text-right font-mono text-[11px] text-slate-500">
+          <p className="mt-1 text-right font-mono text-[11px] text-slate-400">
             {rejectReason.trim().length}/500
           </p>
         </div>

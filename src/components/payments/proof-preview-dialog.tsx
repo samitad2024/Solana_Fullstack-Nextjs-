@@ -29,12 +29,12 @@ export function ProofPreviewDialog({
 
   return (
     <div
-      className="no-print fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4"
+      className="no-print fixed inset-0 z-[60] flex items-center justify-center bg-[#0f1528]/65 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="proof-preview-title"
     >
-      <div className="card-minimal max-h-[90vh] w-full max-w-2xl overflow-hidden shadow-lg">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-hidden rounded-2xl border border-[#e6eaf2] bg-white shadow-[0_24px_48px_-12px_rgba(15,21,40,0.28)]">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
           <div>
             <h2 id="proof-preview-title" className="text-sm font-bold text-slate-900">
