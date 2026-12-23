@@ -77,7 +77,8 @@
     overflow: visible !important;
   }
 
-  #printable-receipt {
+  #printable-receipt,
+  #printable-payment-detail {
     padding: 0 !important;
     overflow: visible !important;
   }

@@ -29,7 +29,7 @@ export function ProofPreviewDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
+      className="no-print fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="proof-preview-title"
@@ -81,4 +81,3 @@ export function ProofPreviewDialog({
     </div>
   );
 }
-
