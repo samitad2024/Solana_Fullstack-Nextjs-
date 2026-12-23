@@ -306,15 +306,12 @@ export function VerificationQueue({
         title={`Verify payment ${verifyTarget?.paymentId ?? ''}?`}
         description={
           verifyTarget
-            ? `${formatETB(verifyTarget.paidAmount)} will be applied to ${verifyTarget.studentName ?? 'trainee'} (${verifyTarget.studentCode ?? '—'}).${verifyTarget.recordedBy === currentUserId
-                ? ' Note: You recorded this payment yourself (self-verification will be flagged in the audit log).'
-                : ''
+            ? `${formatETB(verifyTarget.paidAmount)} will be applied to ${verifyTarget.studentName ?? 'trainee'} (${verifyTarget.studentCode ?? '—'}).${
+                verifyTarget.recordedBy === currentUserId
+                  ? ' Note: You recorded this payment yourself (self-verification will be flagged in the audit log).'
+                  : ''
               }`
-              ? `${formatETB(verifyTarget.paidAmount)} will be applied to ${verifyTarget.studentName ?? 'trainee'} (${verifyTarget.studentCode ?? '—'}).${verifyTarget.recordedBy === currentUserId
-                ? ' Note: You recorded this payment yourself (self-verification will be flagged in the audit log).'
-                : ''
-              }`
-              : ''
+            : ''
         }
         confirmLabel="Confirm Verify"
         isPending={isPending}
