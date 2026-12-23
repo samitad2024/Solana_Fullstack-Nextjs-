@@ -51,7 +51,7 @@ export function mapStudent(row: StudentRowWithCreator): Student {
 }
 
 export class PrismaStudentRepository implements IStudentRepository {
-  constructor(private readonly db: PrismaClientOrTx = prisma) { }
+  constructor(private readonly db: PrismaClientOrTx = prisma) {}
 
   async findAll(): Promise<Student[]> {
     const rows = await this.db.student.findMany({
@@ -248,6 +248,17 @@ export class PrismaStudentRepository implements IStudentRepository {
     return mapStudent(row);
   }
 
+  async archiveMany(ids: string[]): Promise<number> {
+    if (ids.length === 0) {
+      return 0;
+    }
+    const result = await this.db.student.updateMany({
+      where: { id: { in: ids } },
+      data: { status: 'ARCHIVED' },
+    });
+    return result.count;
+  }
+
   async deleteMany(ids: string[]): Promise<number> {
     if (ids.length === 0) {
       return 0;
@@ -258,4 +269,3 @@ export class PrismaStudentRepository implements IStudentRepository {
     return result.count;
   }
 }
-

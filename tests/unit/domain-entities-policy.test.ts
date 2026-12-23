@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  archiveStudentsSchema,
   changePasswordSchema,
   cocReportFiltersSchema,
   createSubAdminSchema,
@@ -399,6 +400,25 @@ describe('Zod Schemas (Section 11)', () => {
     expect(optionalRecordTx.success).toBe(true);
     if (optionalRecordTx.success) {
       expect(optionalRecordTx.data.transactionNumber).toBeNull();
+    }
+
+    expect(archiveStudentsSchema.safeParse({ studentIds: [] }).success).toBe(false);
+    expect(archiveStudentsSchema.safeParse({ studentIds: ['stu-1'] }).success).toBe(true);
+    const archivedWithBlankNote = archiveStudentsSchema.safeParse({
+      studentIds: ['stu-1'],
+      note: '   ',
+    });
+    expect(archivedWithBlankNote.success).toBe(true);
+    if (archivedWithBlankNote.success) {
+      expect(archivedWithBlankNote.data.note).toBeUndefined();
+    }
+    const archivedWithNote = archiveStudentsSchema.safeParse({
+      studentIds: ['stu-1'],
+      note: '  March batch  ',
+    });
+    expect(archivedWithNote.success).toBe(true);
+    if (archivedWithNote.success) {
+      expect(archivedWithNote.data.note).toBe('March batch');
     }
   });
 });

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import {
+  archiveStudentsSchema,
   purgeStudentsSchema,
   registerStudentSchema,
   updateStudentDetailsSchema,
@@ -144,3 +145,31 @@ export async function purgeStudentsAction(
   }
 }
 
+export async function archiveStudentsAction(
+  input: unknown,
+): Promise<ActionResult<{ count: number }>> {
+  try {
+    const session = await requireCapability(
+      'MOVE_STUDENT_TO_COC',
+      'Access Denied: Only Super Admin can archive completed COC student records.',
+    );
+    const parsed = archiveStudentsSchema.parse(input);
+    const meta = await getActionMeta();
+    const container = createContainer();
+    const count = await container.archiveCompletedCOCStudents.execute(
+      parsed.studentIds,
+      session.user,
+      parsed.note ? { note: parsed.note } : undefined,
+      meta,
+    );
+
+    revalidatePath('/');
+    revalidatePath('/students');
+    revalidatePath('/reports/coc-roster');
+    revalidatePath('/reports/financial');
+    revalidatePath('/audit');
+    return { ok: true, data: { count } };
+  } catch (err) {
+    return toActionError(err);
+  }
+}

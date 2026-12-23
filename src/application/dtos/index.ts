@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import type { PaymentCategory, PaymentMethod, StudentStatus } from '@/domain/entities';
 import type {
   auditFiltersSchema,
+  archiveStudentsSchema,
   changePasswordSchema,
   cocReportFiltersSchema,
   createSubAdminSchema,
@@ -74,6 +75,7 @@ export type CreateSubAdminDTO = z.infer<typeof createSubAdminSchema>;
 export type UpdateStudentStatusDTO = z.infer<typeof updateStudentStatusSchema>;
 export type RejectPaymentDTO = z.infer<typeof rejectPaymentSchema>;
 export type PurgeStudentsDTO = z.infer<typeof purgeStudentsSchema>;
+export type ArchiveStudentsDTO = z.infer<typeof archiveStudentsSchema>;
 export type StudentFiltersQueryDTO = z.infer<typeof studentFiltersSchema>;
 export type PaymentFiltersDTO = z.infer<typeof paymentFiltersSchema>;
 export type COCReportFiltersDTO = z.infer<typeof cocReportFiltersSchema>;

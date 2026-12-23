@@ -2,13 +2,13 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { FileDown, Trash2 } from 'lucide-react';
+import { Archive, FileDown } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Student } from '@/domain/entities';
 import { getStudentFullName } from '@/domain/entities';
 import { generateCOCRosterPdf } from '@/lib/export/coc-roster-pdf';
 import { formatETB } from '@/lib/format/money';
-import { purgeStudentsAction } from '@/server/actions/student-actions';
+import { archiveStudentsAction } from '@/server/actions/student-actions';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 interface COCRosterViewProps {
@@ -29,8 +29,10 @@ export function COCRosterView({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [purgeOpen, setPurgeOpen] = useState(false);
-  const [confirmPhrase, setConfirmPhrase] = useState('');
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [archiveNote, setArchiveNote] = useState('');
+
+  const selectedCandidates = candidates.filter((c) => selectedIds.includes(c.id));
 
   function toggleAll(checked: boolean) {
     setSelectedIds(checked ? candidates.map((c) => c.id) : []);
@@ -57,26 +59,25 @@ export function COCRosterView({
     toast.success('COC Candidate Roster PDF downloaded.');
   }
 
-  function handleConfirmPurge() {
-    if (confirmPhrase !== 'PURGE') {
-      toast.error('Type PURGE literally to confirm.');
-      return;
-    }
+  function handleConfirmArchive() {
+    if (selectedIds.length === 0) return;
+
+    const trimmedNote = archiveNote.trim();
     startTransition(async () => {
-      const res = await purgeStudentsAction({
+      const res = await archiveStudentsAction({
         studentIds: selectedIds,
-        confirmation: 'PURGE',
+        ...(trimmedNote ? { note: trimmedNote } : {}),
       });
       if (!res.ok) {
         toast.error(res.error);
         return;
       }
       toast.success(
-        `${res.data.count} candidate(s) purged from active roster; payment history permanently retained.`,
+        `${res.data.count} candidate(s) archived and removed from the COC roster; records and payment history preserved.`,
       );
       setSelectedIds([]);
-      setConfirmPhrase('');
-      setPurgeOpen(false);
+      setArchiveNote('');
+      setArchiveOpen(false);
       router.refresh();
     });
   }
@@ -103,13 +104,13 @@ export function COCRosterView({
             type="button"
             disabled={selectedIds.length === 0 || isPending}
             onClick={() => {
-              setConfirmPhrase('');
-              setPurgeOpen(true);
+              setArchiveNote('');
+              setArchiveOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-40"
           >
-            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Purge Selected</span>
+            <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Archive Selected</span>
           </button>
         </div>
       </div>
@@ -126,10 +127,18 @@ export function COCRosterView({
                   onChange={(e) => toggleAll(e.target.checked)}
                 />
               </th>
-              <th scope="col" className="px-4 py-3">Code</th>
-              <th scope="col" className="px-4 py-3">Full Name</th>
-              <th scope="col" className="px-4 py-3">Category</th>
-              <th scope="col" className="px-4 py-3 text-right">Remaining</th>
+              <th scope="col" className="px-4 py-3">
+                Code
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Full Name
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Category
+              </th>
+              <th scope="col" className="px-4 py-3 text-right">
+                Remaining
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
@@ -151,9 +160,13 @@ export function COCRosterView({
                     />
                   </td>
                   <td className="px-4 py-3 font-mono font-semibold">{c.studentId}</td>
-                  <td className="px-4 py-3 font-semibold text-slate-900">{getStudentFullName(c)}</td>
+                  <td className="px-4 py-3 font-semibold text-slate-900">
+                    {getStudentFullName(c)}
+                  </td>
                   <td className="px-4 py-3">{c.machineryCategory}</td>
-                  <td className="px-4 py-3 text-right font-mono">{formatETB(c.remainingBalance)}</td>
+                  <td className="px-4 py-3 text-right font-mono">
+                    {formatETB(c.remainingBalance)}
+                  </td>
                 </tr>
               ))
             )}
@@ -162,24 +175,63 @@ export function COCRosterView({
       </div>
 
       <ConfirmDialog
-        open={purgeOpen}
-        title={`Purge ${selectedIds.length} completed candidate(s)?`}
-        description="Trainee records will be removed from the active roster, and their payment history will be permanently retained. Type PURGE to confirm."
-        confirmLabel="Confirm Purge"
-        variant="destructive"
+        open={archiveOpen}
+        title={`Archive ${selectedIds.length} completed candidate(s)?`}
+        description="Review what happens before archiving:"
+        confirmLabel="Confirm Archive"
         isPending={isPending}
-        onConfirm={handleConfirmPurge}
-        onCancel={() => setPurgeOpen(false)}
+        onConfirm={handleConfirmArchive}
+        onCancel={() => setArchiveOpen(false)}
       >
-        <input
-          type="text"
-          value={confirmPhrase}
-          onChange={(e) => setConfirmPhrase(e.target.value)}
-          placeholder="Type PURGE"
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm"
-        />
+        <div className="space-y-3 text-xs">
+          <ul className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-amber-950">
+            <li>
+              <span className="font-semibold">Roster:</span> Moves selected candidate(s) out of the
+              COC Candidate Roster to <span className="font-semibold">Archived</span> status.
+            </li>
+            <li>
+              <span className="font-semibold">Financial records:</span> All payments, receipts, and
+              revenue totals remain permanently preserved.
+            </li>
+            <li>
+              <span className="font-semibold">Reversible:</span> To unarchive later, go to{' '}
+              <span className="font-semibold">Active Students</span> → filter by{' '}
+              <span className="font-semibold">Archived</span> → open the trainee →{' '}
+              <span className="font-semibold">Move to COC Ready</span>.
+            </li>
+          </ul>
+
+          {selectedCandidates.length > 0 && (
+            <ul className="max-h-32 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+              {selectedCandidates.map((c) => (
+                <li key={c.id} className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-slate-900">{getStudentFullName(c)}</span>
+                  <span className="font-mono text-[11px] text-slate-500">{c.studentId}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div>
+            <label htmlFor="archive-note" className="block font-semibold text-slate-700">
+              Archive note{' '}
+              <span className="font-normal text-slate-500">(optional, logged to Audit Trail)</span>
+            </label>
+            <textarea
+              id="archive-note"
+              rows={2}
+              maxLength={500}
+              value={archiveNote}
+              onChange={(e) => setArchiveNote(e.target.value)}
+              placeholder="e.g. Completed December 2026 COC evaluation batch"
+              className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-xs"
+            />
+            <p className="mt-0.5 text-right font-mono text-[11px] text-slate-500">
+              {archiveNote.trim().length}/500
+            </p>
+          </div>
+        </div>
       </ConfirmDialog>
     </div>
   );
 }
-

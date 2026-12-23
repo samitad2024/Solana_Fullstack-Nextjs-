@@ -14,7 +14,7 @@ export interface UpdateStudentStatusOptions {
 }
 
 export class UpdateStudentStatusUseCase {
-  constructor(private readonly txManager: ITransactionManager) { }
+  constructor(private readonly txManager: ITransactionManager) {}
 
   public async execute(
     studentId: string,
@@ -23,10 +23,7 @@ export class UpdateStudentStatusUseCase {
     options?: UpdateStudentStatusOptions,
     meta?: RequestAuditMeta,
   ): Promise<Student> {
-    assertSuperAdmin(
-      actor,
-      'Access Denied: Only Super Admin can change student lifecycle status.',
-    );
+    assertSuperAdmin(actor, 'Access Denied: Only Super Admin can change student lifecycle status.');
 
     if (!newStatus || !VALID_STATUSES.includes(newStatus)) {
       throw new ValidationError(
@@ -80,19 +77,26 @@ export class UpdateStudentStatusUseCase {
         cocTransitionAt,
       });
 
+      const actionType =
+        newStatus === 'COC_READY'
+          ? 'MOVE_TO_COC_READY'
+          : newStatus === 'ARCHIVED'
+            ? 'ARCHIVE_STUDENT'
+            : newStatus === 'CANCELLED'
+              ? 'CANCEL_STUDENT'
+              : 'REVERT_TO_ACTIVE';
+
       await ctx.auditLogRepo.append({
         userId: actor.id,
         actorName: actor.fullName,
-        actionType: newStatus === 'COC_READY' ? 'MOVE_TO_COC_READY' : 'REVERT_TO_ACTIVE',
+        actionType,
         entityAffected: 'STUDENTS',
         entityId: updatedStudent.studentId,
         payload: {
           previousStatus,
           newStatus,
           cocTransitionAt: updatedStudent.cocTransitionAt,
-          ...(acknowledgedOutstandingAmount !== undefined
-            ? { acknowledgedOutstandingAmount }
-            : {}),
+          ...(acknowledgedOutstandingAmount !== undefined ? { acknowledgedOutstandingAmount } : {}),
         },
         ipAddress: meta?.ipAddress ?? null,
         userAgent: meta?.userAgent ?? null,
@@ -103,4 +107,3 @@ export class UpdateStudentStatusUseCase {
     });
   }
 }
-

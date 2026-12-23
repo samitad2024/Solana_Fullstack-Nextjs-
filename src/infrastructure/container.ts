@@ -1,5 +1,6 @@
 import 'server-only';
 import {
+  ArchiveCompletedCOCStudentsUseCase,
   GetAuditLogsUseCase,
   GetCOCReadyReportUseCase,
   GetPaymentsUseCase,
@@ -44,6 +45,7 @@ export function createContainer() {
     updateStudentDetails: new UpdateStudentDetailsUseCase(txManager),
     updateStudentStatus: new UpdateStudentStatusUseCase(txManager),
     purgeCompletedCOCStudents: new PurgeCompletedCOCStudentsUseCase(txManager),
+    archiveCompletedCOCStudents: new ArchiveCompletedCOCStudentsUseCase(txManager),
     recordPayment: new RecordPaymentUseCase(txManager),
     verifyPayment: new VerifyPaymentUseCase(txManager),
     rejectPayment: new RejectPaymentUseCase(txManager),
@@ -58,4 +60,3 @@ export function createContainer() {
 }
 
 export type AppContainer = ReturnType<typeof createContainer>;
-

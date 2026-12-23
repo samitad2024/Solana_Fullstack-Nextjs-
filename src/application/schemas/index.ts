@@ -254,6 +254,20 @@ export const purgeStudentsSchema = z
   })
   .strict();
 
+export const archiveStudentsSchema = z
+  .object({
+    studentIds: z
+      .array(z.string().trim().min(1))
+      .min(1, 'Validation Error: Select at least one candidate to archive.'),
+    note: z
+      .string()
+      .trim()
+      .max(500, 'Archive note must be at most 500 characters.')
+      .optional()
+      .transform((val) => (val && val.length > 0 ? val : undefined)),
+  })
+  .strict();
+
 export const studentFiltersSchema = z
   .object({
     q: z.string().trim().max(100).optional(),
