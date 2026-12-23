@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, UserPlus, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -12,41 +12,64 @@ interface RegisterStudentDialogProps {
   onClose: () => void;
 }
 
+const INITIAL_FORM = {
+  firstName: '',
+  middleName: '',
+  lastName: '',
+  gender: 'Male',
+  phone: '',
+  alternativePhone: '',
+  emergencyContact: '',
+  emergencyPhone: '',
+  program: '',
+  machineryCategory: 'Excavator',
+  licenseType: '',
+  totalFee: '',
+  paidAmount: '',
+  payerName: '',
+  paidAccount: '',
+  paymentMethod: 'TELEBIRR',
+  transactionNumber: '',
+};
+
 export function RegisterStudentDialog({
   open,
   provisionalCode,
   onClose,
 }: RegisterStudentDialogProps) {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
   const [isPending, startTransition] = useTransition();
   const [step, setStep] = useState<1 | 2>(1);
   const [includeInitialPayment, setIncludeInitialPayment] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [form, setForm] = useState({
-    firstName: '',
-    middleName: '',
-    lastName: '',
-    gender: 'Male',
-    phone: '',
-    alternativePhone: '',
-    emergencyContact: '',
-    emergencyPhone: '',
-    program: '',
-    machineryCategory: 'Excavator',
-    licenseType: '',
-    totalFee: '',
-    paidAmount: '',
-    payerName: '',
-    paidAccount: '',
-    paymentMethod: 'TELEBIRR',
-    transactionNumber: '',
-  });
+  const [form, setForm] = useState(INITIAL_FORM);
 
   if (!open) return null;
 
+  function handleClose() {
+    setStep(1);
+    setIncludeInitialPayment(false);
+    setError(null);
+    setForm(INITIAL_FORM);
+    onClose();
+  }
+
+  function handleNextStep() {
+    if (formRef.current && !formRef.current.reportValidity()) {
+      return;
+    }
+    setError(null);
+    setStep(2);
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (step === 1) {
+      handleNextStep();
+      return;
+    }
     setError(null);
 
     startTransition(async () => {
@@ -65,14 +88,14 @@ export function RegisterStudentDialog({
         totalFee: form.totalFee,
         ...(includeInitialPayment
           ? {
-            initialPayment: {
-              paidAmount: form.paidAmount,
-              payerName: form.payerName,
-              paidAccount: form.paidAccount,
-              paymentMethod: form.paymentMethod,
-              transactionNumber: form.transactionNumber,
-            },
-          }
+              initialPayment: {
+                paidAmount: form.paidAmount,
+                payerName: form.payerName,
+                paidAccount: form.paidAccount,
+                paymentMethod: form.paymentMethod,
+                transactionNumber: form.transactionNumber,
+              },
+            }
           : {}),
       };
 
@@ -85,7 +108,7 @@ export function RegisterStudentDialog({
       toast.success(
         `Trainee ${res.data.student.studentId} (${res.data.student.firstName} ${res.data.student.lastName}) registered.`,
       );
-      onClose();
+      handleClose();
       router.refresh();
     });
   }
@@ -111,7 +134,7 @@ export function RegisterStudentDialog({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Close dialog"
             className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
           >
@@ -119,7 +142,7 @@ export function RegisterStudentDialog({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+        <form ref={formRef} onSubmit={handleSubmit} className="mt-4 space-y-4">
           {error && (
             <div
               role="alert"
@@ -307,7 +330,10 @@ export function RegisterStudentDialog({
             {step === 2 ? (
               <button
                 type="button"
-                onClick={() => setStep(1)}
+                onClick={() => {
+                  setError(null);
+                  setStep(1);
+                }}
                 className="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700"
               >
                 Back
@@ -318,21 +344,23 @@ export function RegisterStudentDialog({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleClose}
                 className="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700"
               >
                 Cancel
               </button>
               {step === 1 ? (
                 <button
+                  key="next-step"
                   type="button"
-                  onClick={() => setStep(2)}
+                  onClick={handleNextStep}
                   className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
                 >
                   Next: Initial Payment
                 </button>
               ) : (
                 <button
+                  key="submit-register"
                   type="submit"
                   disabled={isPending}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
@@ -352,4 +380,3 @@ export function RegisterStudentDialog({
     </div>
   );
 }
-
