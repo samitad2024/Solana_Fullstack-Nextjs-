@@ -76,15 +76,15 @@ describe('§7–§12 API Surface Integration', () => {
     expect(await healthRes.json()).toMatchObject({ status: 'ok', db: 'up' });
 
     // Unauthenticated
-    expect((await studentsGet(makeReq('http://localhost:3000/api/v1/students', 'GET'))).status).toBe(
-      401,
-    );
+    expect(
+      (await studentsGet(makeReq('http://localhost:3000/api/v1/students', 'GET'))).status,
+    ).toBe(401);
     expect(
       (await studentsPost(makeReq('http://localhost:3000/api/v1/students', 'POST', {}))).status,
     ).toBe(401);
-    expect((await paymentsGet(makeReq('http://localhost:3000/api/v1/payments', 'GET'))).status).toBe(
-      401,
-    );
+    expect(
+      (await paymentsGet(makeReq('http://localhost:3000/api/v1/payments', 'GET'))).status,
+    ).toBe(401);
     expect((await statsGet(makeReq('http://localhost:3000/api/v1/stats', 'GET'))).status).toBe(401);
 
     // Foreign Origin -> 403
@@ -139,9 +139,14 @@ describe('§7–§12 API Surface Integration', () => {
 
     // GET by UUID and by code
     expect(
-      (await studentByIdGet(makeReq(`http://localhost:3000/api/v1/students/${student.id}`, 'GET'), {
-        params: Promise.resolve({ id: student.id }),
-      })).status,
+      (
+        await studentByIdGet(
+          makeReq(`http://localhost:3000/api/v1/students/${student.id}`, 'GET'),
+          {
+            params: Promise.resolve({ id: student.id }),
+          },
+        )
+      ).status,
     ).toBe(200);
     expect(
       (
@@ -375,7 +380,8 @@ describe('§7–§12 API Surface Integration', () => {
     // Dashboard Analytics RBAC & validation
     activeCookieToken = undefined;
     expect(
-      (await analyticsGet(makeReq('http://localhost:3000/api/v1/analytics?range=6m', 'GET'))).status,
+      (await analyticsGet(makeReq('http://localhost:3000/api/v1/analytics?range=6m', 'GET')))
+        .status,
     ).toBe(401);
 
     activeCookieToken = subAToken;
@@ -401,4 +407,3 @@ describe('§7–§12 API Surface Integration', () => {
     expect(superAnalyticsBody.financial.length).toBeGreaterThanOrEqual(5);
   });
 });
-

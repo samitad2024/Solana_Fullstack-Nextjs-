@@ -3,11 +3,7 @@
 
 export type AnalyticsRange = '30d' | '6m' | '12m' | 'yearly';
 
-export type PeopleMetricKey =
-  | 'totalTrainees'
-  | 'activeRoster'
-  | 'cocReady'
-  | 'pendingApprovals';
+export type PeopleMetricKey = 'totalTrainees' | 'activeRoster' | 'cocReady' | 'pendingApprovals';
 
 export type FinancialMetricKey = 'verifiedCollected' | 'outstandingBalance';
 

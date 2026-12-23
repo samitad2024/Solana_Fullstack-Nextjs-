@@ -43,8 +43,7 @@ export class GetDashboardAnalyticsUseCase {
     const now = options.now ?? new Date();
     const includeFinancial = options.includeFinancial ?? false;
 
-    const minYearInDb =
-      range === 'yearly' ? await this.findEarliestDataYear(now) : undefined;
+    const minYearInDb = range === 'yearly' ? await this.findEarliestDataYear(now) : undefined;
     const buckets = buildAnalyticsBuckets(range, now, minYearInDb);
     const bucketsJson = JSON.stringify(
       buckets.map((b) => ({
@@ -212,10 +211,7 @@ export class GetDashboardAnalyticsUseCase {
     `;
   }
 
-  private mergePeopleRows(
-    buckets: AnalyticsBucket[],
-    rows: PeopleRow[],
-  ): PeopleAnalyticsPoint[] {
+  private mergePeopleRows(buckets: AnalyticsBucket[], rows: PeopleRow[]): PeopleAnalyticsPoint[] {
     const byKey = new Map(rows.map((r) => [r.key, r]));
     return buckets.map((b) => {
       const row = byKey.get(b.key);

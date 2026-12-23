@@ -148,7 +148,9 @@ describe('§5 Payment & Reporting Use Cases Integration', () => {
         },
         actors.subAdminA,
       ),
-    ).rejects.toThrow("Validation Error: Payment date cannot precede the trainee's registration date.");
+    ).rejects.toThrow(
+      "Validation Error: Payment date cannot precede the trainee's registration date.",
+    );
 
     await expect(
       recordPayment.execute(
@@ -166,9 +168,16 @@ describe('§5 Payment & Reporting Use Cases Integration', () => {
     ).rejects.toThrow(NotFoundError);
 
     for (const bad of [
-      { paidAmount: 0, msg: 'Validation Error: Payment amount must be a valid positive number greater than 0 ETB.' },
+      {
+        paidAmount: 0,
+        msg: 'Validation Error: Payment amount must be a valid positive number greater than 0 ETB.',
+      },
       { paidAmount: 100, payerName: '  ', msg: 'Validation Error: Payer full name is required.' },
-      { paidAmount: 100, paidAccount: '  ', msg: 'Validation Error: Paid account / phone number is required.' },
+      {
+        paidAmount: 100,
+        paidAccount: '  ',
+        msg: 'Validation Error: Paid account / phone number is required.',
+      },
     ]) {
       await expect(
         recordPayment.execute(
@@ -313,7 +322,9 @@ describe('§5 Payment & Reporting Use Cases Integration', () => {
     );
     expect(rejected.verificationStatus).toBe('REJECTED');
 
-    await expect(verifyPayment.execute(p1.id, actors.superAdmin)).rejects.toThrow(InvalidStateError);
+    await expect(verifyPayment.execute(p1.id, actors.superAdmin)).rejects.toThrow(
+      InvalidStateError,
+    );
     await expect(
       rejectPayment.execute(p1.id, 'Duplicate reject attempt', actors.superAdmin),
     ).rejects.toThrow(InvalidStateError);
@@ -497,4 +508,3 @@ describe('§5 Payment & Reporting Use Cases Integration', () => {
     void p2;
   });
 });
-

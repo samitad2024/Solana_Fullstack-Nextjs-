@@ -85,6 +85,37 @@ function formatMetricValue(value: number, isFinancial: boolean): string {
   return isFinancial ? formatETB(value) : value.toLocaleString('en-US');
 }
 
+function computeNiceYTicks(
+  rows: Array<Record<string, string | number>>,
+  metrics: ReadonlyArray<MetricConfig<string>>,
+  isFinancial: boolean,
+): number[] {
+  let maxVal = 0;
+  for (const row of rows) {
+    for (const metric of metrics) {
+      const val = Number(row[metric.key] ?? 0);
+      if (Number.isFinite(val) && val > maxVal) {
+        maxVal = val;
+      }
+    }
+  }
+
+  const targetTop = isFinancial ? (maxVal > 0 ? maxVal * 1.12 : 1000) : Math.max(4, maxVal + 1);
+  const rawStep = targetTop / 4;
+  const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const normalized = rawStep / magnitude;
+
+  const niceFactors = [1, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10];
+  const factor = niceFactors.find((f) => f >= normalized) ?? 10;
+  let step = factor * magnitude;
+
+  if (!isFinancial) {
+    step = Math.max(1, Math.ceil(step));
+  }
+
+  return [0, step, step * 2, step * 3, step * 4];
+}
+
 function toggleSelection<K extends string>(current: K[], key: K): K[] {
   if (current.includes(key)) {
     return current.length > 1 ? current.filter((item) => item !== key) : current;
@@ -193,6 +224,12 @@ export function DashboardAnalytics({ initialData, canViewFinancial }: DashboardA
     return source.map((row) => ({ ...row }));
   }, [activeData, isFinancialTab]);
 
+  const yTicks = useMemo(
+    () => computeNiceYTicks(chartRows, activeMetrics, isFinancialTab),
+    [chartRows, activeMetrics, isFinancialTab],
+  );
+  const yMax = yTicks[yTicks.length - 1] ?? 4;
+
   async function handleRangeChange(nextRange: AnalyticsRange) {
     setFetchError(null);
     if (cache[nextRange]) {
@@ -260,15 +297,20 @@ export function DashboardAnalytics({ initialData, canViewFinancial }: DashboardA
           dataKey="label"
           tick={{ fontSize: 11, fill: '#64748b' }}
           tickLine={false}
-          axisLine={{ stroke: '#e2e8f0' }}
+          tickMargin={10}
+          padding={{ left: 20, right: 20 }}
+          axisLine={{ stroke: '#cbd5e1' }}
           minTickGap={18}
         />
         <YAxis
           tick={{ fontSize: 11, fill: '#64748b' }}
           tickLine={false}
+          tickMargin={8}
           axisLine={false}
-          width={isFinancialTab ? 56 : 38}
+          width={isFinancialTab ? 58 : 40}
           allowDecimals={!isFinancialTab}
+          domain={[0, yMax]}
+          ticks={yTicks}
           tickFormatter={formatCompactTick}
         />
         <Tooltip
@@ -430,7 +472,11 @@ export function DashboardAnalytics({ initialData, canViewFinancial }: DashboardA
         className="mt-4 space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Metric selectors">
+          <div
+            className="flex flex-wrap items-center gap-2"
+            role="group"
+            aria-label="Metric selectors"
+          >
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               Metrics
             </span>
@@ -500,23 +546,23 @@ export function DashboardAnalytics({ initialData, canViewFinancial }: DashboardA
         >
           <ResponsiveContainer width="100%" height="100%">
             {currentChartType === 'line' ? (
-              <LineChart data={chartRows} margin={{ top: 10, right: 16, left: 4, bottom: 4 }}>
+              <LineChart data={chartRows} margin={{ top: 16, right: 20, left: 4, bottom: 8 }}>
                 {renderSharedAxesAndTooltip({ stroke: '#cbd5e1', strokeWidth: 1 })}
                 {activeMetrics.map((metric) => (
                   <Line
                     key={metric.key}
-                    type="monotone"
+                    type="linear"
                     dataKey={metric.key}
                     name={metric.label}
                     stroke={metric.color}
                     strokeWidth={2.25}
-                    dot={range === '30d' ? false : { r: 3, strokeWidth: 1.5, fill: '#ffffff' }}
-                    activeDot={{ r: 5, strokeWidth: 0, fill: metric.color }}
+                    dot={false}
+                    activeDot={{ r: 5, strokeWidth: 2, stroke: '#ffffff', fill: metric.color }}
                   />
                 ))}
               </LineChart>
             ) : (
-              <BarChart data={chartRows} margin={{ top: 10, right: 16, left: 4, bottom: 4 }}>
+              <BarChart data={chartRows} margin={{ top: 16, right: 20, left: 4, bottom: 8 }}>
                 {renderSharedAxesAndTooltip({ fill: '#f1f5f9' })}
                 {activeMetrics.map((metric) => (
                   <Bar
@@ -533,31 +579,34 @@ export function DashboardAnalytics({ initialData, canViewFinancial }: DashboardA
           </ResponsiveContainer>
         </div>
 
-        <table className="sr-only">
-          <caption>
-            {isFinancialTab ? 'Financial Analytics' : 'People Analytics'} ({currentRangeMeta.label})
-          </caption>
-          <thead>
-            <tr>
-              <th>Period</th>
-              {activeMetrics.map((m) => (
-                <th key={m.key}>{m.label}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {chartRows.map((row) => (
-              <tr key={String(row.key)}>
-                <td>{String(row.fullLabel)}</td>
+        <div className="sr-only">
+          <table>
+            <caption>
+              {isFinancialTab ? 'Financial Analytics' : 'People Analytics'} (
+              {currentRangeMeta.label})
+            </caption>
+            <thead>
+              <tr>
+                <th>Period</th>
                 {activeMetrics.map((m) => (
-                  <td key={m.key}>
-                    {formatMetricValue(Number(row[m.key] ?? 0), isFinancialTab)}
-                  </td>
+                  <th key={m.key}>{m.label}</th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {chartRows.map((row) => (
+                <tr key={String(row.key)}>
+                  <td>{String(row.fullLabel)}</td>
+                  {activeMetrics.map((m) => (
+                    <td key={m.key}>
+                      {formatMetricValue(Number(row[m.key] ?? 0), isFinancialTab)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   );

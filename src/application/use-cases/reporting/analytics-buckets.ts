@@ -73,7 +73,11 @@ function buildDailyBuckets(todayStr: string, count: number): AnalyticsBucket[] {
   return buckets;
 }
 
-function buildMonthlyBuckets(currentYear: number, currentMonth: number, count: number): AnalyticsBucket[] {
+function buildMonthlyBuckets(
+  currentYear: number,
+  currentMonth: number,
+  count: number,
+): AnalyticsBucket[] {
   const buckets: AnalyticsBucket[] = [];
   const baseMonthIndex = currentYear * 12 + (currentMonth - 1);
 
