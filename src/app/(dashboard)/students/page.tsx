@@ -1,3 +1,4 @@
+import { io } from 'next/cache';
 import { studentFiltersSchema } from '@/application/schemas';
 import { StudentTable } from '@/components/students/student-table';
 import { createContainer } from '@/infrastructure/container';
@@ -39,6 +40,8 @@ export default async function StudentsPage({
     container.getStudents.getNextStudentCode(),
   ]);
 
+  await io();
+
   return (
     <StudentTable
       students={paged.data}
@@ -52,4 +55,3 @@ export default async function StudentsPage({
     />
   );
 }
-

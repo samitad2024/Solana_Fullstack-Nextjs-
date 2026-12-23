@@ -4,11 +4,11 @@ import { DomainError, type DomainErrorCode } from '@/domain/errors/DomainError';
 export type ActionResult<T> =
   | { ok: true; data: T }
   | {
-    ok: false;
-    error: string;
-    code: DomainErrorCode | 'AUTH_ERROR' | 'INTERNAL_ERROR';
-    fields?: Record<string, string>;
-  };
+      ok: false;
+      error: string;
+      code: DomainErrorCode | 'AUTH_ERROR' | 'INTERNAL_ERROR';
+      fields?: Record<string, string>;
+    };
 
 export function toActionError<T>(err: unknown): ActionResult<T> {
   if (err instanceof ZodError) {
@@ -37,8 +37,7 @@ export function toActionError<T>(err: unknown): ActionResult<T> {
 
   return {
     ok: false,
-    error: err instanceof Error ? err.message : 'An unexpected error occurred.',
+    error: 'An unexpected error occurred while processing your request. Please try again.',
     code: 'INTERNAL_ERROR',
   };
 }
-

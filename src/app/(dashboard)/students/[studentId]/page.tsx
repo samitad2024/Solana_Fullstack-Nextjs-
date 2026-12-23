@@ -1,3 +1,4 @@
+import { io } from 'next/cache';
 import { notFound } from 'next/navigation';
 import { StudentEditForm } from '@/components/students/student-edit-form';
 import { StudentHeader } from '@/components/students/student-header';
@@ -24,6 +25,8 @@ export default async function StudentDetailPage({
     notFound();
   }
 
+  await io();
+
   return (
     <div className="space-y-6">
       <StudentHeader student={student} role={session.user.role} />
@@ -33,4 +36,3 @@ export default async function StudentDetailPage({
     </div>
   );
 }
-
