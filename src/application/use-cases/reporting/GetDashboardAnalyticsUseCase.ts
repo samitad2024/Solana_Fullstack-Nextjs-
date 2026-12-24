@@ -242,6 +242,12 @@ export class GetDashboardAnalyticsUseCase {
           ON p.verification_status = 'VERIFIED'
          AND p.payment_date >= b."startDate"
          AND p.payment_date <= b."endDate"
+         AND EXISTS (
+           SELECT 1
+           FROM students s
+           WHERE s.id = p.student_id
+             AND s.status IN ('ACTIVE', 'COC_READY')
+         )
         GROUP BY b."key"
       ),
       student_verified_by_bucket AS (
@@ -309,23 +315,29 @@ export class GetDashboardAnalyticsUseCase {
   ): Promise<FinancialSummaryRow[]> {
     return this.db.$queryRaw<FinancialSummaryRow[]>`
       WITH current_verified AS (
-        SELECT COALESCE(SUM(paid_amount), 0)::text AS total
-        FROM payments
-        WHERE verification_status = 'VERIFIED'
-          AND payment_date >= ${comparison.currentFlowStartDate}::date
-          AND payment_date <= ${comparison.currentFlowEndDate}::date
+        SELECT COALESCE(SUM(p.paid_amount), 0)::text AS total
+        FROM payments p
+        JOIN students s ON s.id = p.student_id
+        WHERE p.verification_status = 'VERIFIED'
+          AND s.status IN ('ACTIVE', 'COC_READY')
+          AND p.payment_date >= ${comparison.currentFlowStartDate}::date
+          AND p.payment_date <= ${comparison.currentFlowEndDate}::date
       ),
       prev_verified AS (
-        SELECT COALESCE(SUM(paid_amount), 0)::text AS total
-        FROM payments
-        WHERE verification_status = 'VERIFIED'
-          AND payment_date >= ${comparison.prevFlowStartDate}::date
-          AND payment_date <= ${comparison.prevFlowEndDate}::date
+        SELECT COALESCE(SUM(p.paid_amount), 0)::text AS total
+        FROM payments p
+        JOIN students s ON s.id = p.student_id
+        WHERE p.verification_status = 'VERIFIED'
+          AND s.status IN ('ACTIVE', 'COC_READY')
+          AND p.payment_date >= ${comparison.prevFlowStartDate}::date
+          AND p.payment_date <= ${comparison.prevFlowEndDate}::date
       ),
       all_time_verified AS (
-        SELECT COALESCE(SUM(paid_amount), 0)::text AS total
-        FROM payments
-        WHERE verification_status = 'VERIFIED'
+        SELECT COALESCE(SUM(p.paid_amount), 0)::text AS total
+        FROM payments p
+        JOIN students s ON s.id = p.student_id
+        WHERE p.verification_status = 'VERIFIED'
+          AND s.status IN ('ACTIVE', 'COC_READY')
       ),
       current_outstanding AS (
         SELECT COALESCE(SUM(remaining_balance), 0)::text AS total

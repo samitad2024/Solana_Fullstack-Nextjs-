@@ -7,7 +7,7 @@ import { GetSystemStatsUseCase } from '@/application/use-cases/reporting/GetSyst
 import { ArchiveCompletedCOCStudentsUseCase } from '@/application/use-cases/students/ArchiveCompletedCOCStudentsUseCase';
 import { UpdateStudentStatusUseCase } from '@/application/use-cases/students/UpdateStudentStatusUseCase';
 import { ManageSubAdminUseCase } from '@/application/use-cases/users/ManageSubAdminUseCase';
-import { mapPayment } from '@/infrastructure/prisma/PaymentRepository';
+import { mapPayment, PrismaPaymentRepository } from '@/infrastructure/prisma/PaymentRepository';
 import { PrismaStudentRepository } from '@/infrastructure/prisma/StudentRepository';
 import type { PrismaClientOrTx } from '@/infrastructure/prisma/client';
 import { Prisma } from '@/generated/prisma/client';
@@ -115,6 +115,10 @@ describe('Financial & Governance Fixes', () => {
     expect(
       financialReportFiltersSchema.safeParse({ from: '2026-12-01', to: '2026-12-20' }).success,
     ).toBe(true);
+    expect(financialReportFiltersSchema.safeParse({ scope: 'current' }).success).toBe(true);
+    expect(financialReportFiltersSchema.safeParse({ scope: 'archived' }).success).toBe(true);
+    expect(financialReportFiltersSchema.safeParse({ scope: 'all' }).success).toBe(true);
+    expect(financialReportFiltersSchema.safeParse({ scope: 'invalid' }).success).toBe(false);
     expect(financialReportFiltersSchema.safeParse({}).success).toBe(true);
   });
 
@@ -240,15 +244,18 @@ describe('Financial & Governance Fixes', () => {
     expect(userRepo.update).not.toHaveBeenCalled();
   });
 
-  it('GetSystemStatsUseCase excludes ARCHIVED trainees from totalStudents count', async () => {
+  it('GetSystemStatsUseCase scopes totalStudents, totalOutstandingBalance, and totalVerifiedCollected', async () => {
     const countMock = vi.fn(async () => 4);
-    const aggregateMock = vi.fn(async () => ({
+    const studentAggregateMock = vi.fn(async () => ({
+      _sum: { remainingBalance: new Prisma.Decimal('0.00') },
+    }));
+    const paymentAggregateMock = vi.fn(async () => ({
       _count: { _all: 0 },
-      _sum: { paidAmount: new Prisma.Decimal('0.00'), remainingBalance: new Prisma.Decimal('0.00') },
+      _sum: { paidAmount: new Prisma.Decimal('0.00') },
     }));
     const db = {
-      student: { count: countMock, aggregate: aggregateMock },
-      payment: { aggregate: aggregateMock },
+      student: { count: countMock, aggregate: studentAggregateMock },
+      payment: { aggregate: paymentAggregateMock },
     } as unknown as PrismaClientOrTx;
 
     const stats = await new GetSystemStatsUseCase(db).execute();
@@ -256,10 +263,39 @@ describe('Financial & Governance Fixes', () => {
     expect(countMock).toHaveBeenCalledWith({ where: { status: { not: 'ARCHIVED' } } });
     expect(countMock).toHaveBeenCalledWith({ where: { status: 'ACTIVE' } });
     expect(countMock).toHaveBeenCalledWith({ where: { status: 'COC_READY' } });
-    expect(aggregateMock).toHaveBeenCalledWith({
+    expect(studentAggregateMock).toHaveBeenCalledWith({
       where: { status: { not: 'ARCHIVED' } },
       _sum: { remainingBalance: true },
     });
+    expect(paymentAggregateMock).toHaveBeenCalledWith({
+      where: {
+        verificationStatus: 'VERIFIED',
+        student: { status: { in: ['ACTIVE', 'COC_READY'] } },
+      },
+      _sum: { paidAmount: true },
+    });
+  });
+
+  it('PrismaPaymentRepository filters studentScope for current, archived, and all', async () => {
+    const countMock = vi.fn(async () => 0);
+    const findManyMock = vi.fn(async () => []);
+    const db = {
+      payment: { count: countMock, findMany: findManyMock },
+    } as unknown as PrismaClientOrTx;
+    const repo = new PrismaPaymentRepository(db);
+
+    await repo.findManyPaginated({ studentScope: 'current' });
+    expect(countMock).toHaveBeenLastCalledWith({
+      where: { student: { status: { in: ['ACTIVE', 'COC_READY'] } } },
+    });
+
+    await repo.findManyPaginated({ studentScope: 'archived' });
+    expect(countMock).toHaveBeenLastCalledWith({
+      where: { student: { status: 'ARCHIVED' } },
+    });
+
+    await repo.findManyPaginated({ studentScope: 'all' });
+    expect(countMock).toHaveBeenLastCalledWith({ where: {} });
   });
 
   it('PrismaStudentRepository excludes ARCHIVED by default, supports ALL and ARCHIVED filters', async () => {

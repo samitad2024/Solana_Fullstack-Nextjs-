@@ -133,6 +133,11 @@ export class PrismaPaymentRepository implements IPaymentRepository {
     if (query.studentId) {
       where.studentId = query.studentId;
     }
+    if (query.studentScope === 'current') {
+      where.student = { status: { in: ['ACTIVE', 'COC_READY'] } };
+    } else if (query.studentScope === 'archived') {
+      where.student = { status: 'ARCHIVED' };
+    }
     if (query.from || query.to) {
       where.paymentDate = {
         ...(query.from ? { gte: new Date(`${query.from}T00:00:00Z`) } : {}),

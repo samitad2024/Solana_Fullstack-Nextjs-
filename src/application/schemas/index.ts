@@ -339,6 +339,8 @@ export const cocReportFiltersSchema = z
     }
   });
 
+export const financialReportScopeEnum = z.enum(['all', 'current', 'archived']);
+
 export const financialReportFiltersSchema = z
   .object({
     from: z
@@ -351,6 +353,7 @@ export const financialReportFiltersSchema = z
       .trim()
       .regex(/^\d{4}-\d{2}-\d{2}$/, 'Valid YYYY-MM-DD end date is required.')
       .optional(),
+    scope: financialReportScopeEnum.optional(),
   })
   .strict()
   .superRefine((data, ctx) => {

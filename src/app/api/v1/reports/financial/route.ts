@@ -9,6 +9,14 @@ import { mapErrorToResponse } from '@/lib/http/error-mapper';
 import { getRequestAuditMeta } from '@/lib/http/request-context';
 import { requireCapability } from '@/server/auth/require-capability';
 
+interface BreakdownRow {
+  current: string;
+  archived: string;
+  cancelled: string;
+  purged: string;
+  grandTotal: string;
+}
+
 export async function GET(req: NextRequest) {
   const meta = getRequestAuditMeta(req);
   try {
@@ -19,31 +27,53 @@ export async function GET(req: NextRequest) {
     const parsed = financialReportFiltersSchema.parse({
       ...(sp.get('from') ? { from: sp.get('from')! } : {}),
       ...(sp.get('to') ? { to: sp.get('to')! } : {}),
+      ...(sp.get('scope') ? { scope: sp.get('scope')! } : {}),
     });
     const from = parsed.from ?? null;
     const to = parsed.to ?? null;
+    const scope = parsed.scope ?? 'all';
 
-    const where: Prisma.PaymentWhereInput = {};
+    const dateWhere: Prisma.PaymentWhereInput = {};
     if (from || to) {
-      where.paymentDate = {
+      dateWhere.paymentDate = {
         ...(from ? { gte: new Date(`${from}T00:00:00Z`) } : {}),
         ...(to ? { lte: new Date(`${to}T23:59:59Z`) } : {}),
       };
     }
 
-    const [byStatusRaw, byMethodRaw] = await Promise.all([
+    const scopeWhere: Prisma.PaymentWhereInput = { ...dateWhere };
+    if (scope === 'current') {
+      scopeWhere.student = { status: { in: ['ACTIVE', 'COC_READY'] } };
+    } else if (scope === 'archived') {
+      scopeWhere.student = { status: 'ARCHIVED' };
+    }
+
+    const [byStatusRaw, byMethodRaw, breakdownRows] = await Promise.all([
       prisma.payment.groupBy({
         by: ['verificationStatus'],
-        where,
+        where: scopeWhere,
         _count: { _all: true },
         _sum: { paidAmount: true },
       }),
       prisma.payment.groupBy({
         by: ['paymentMethod'],
-        where: { ...where, verificationStatus: 'VERIFIED' },
+        where: { ...scopeWhere, verificationStatus: 'VERIFIED' },
         _count: { _all: true },
         _sum: { paidAmount: true },
       }),
+      prisma.$queryRaw<BreakdownRow[]>`
+        SELECT
+          COALESCE(SUM(p.paid_amount) FILTER (WHERE s.status IN ('ACTIVE', 'COC_READY')), 0)::text AS "current",
+          COALESCE(SUM(p.paid_amount) FILTER (WHERE s.status = 'ARCHIVED'), 0)::text AS "archived",
+          COALESCE(SUM(p.paid_amount) FILTER (WHERE s.status = 'CANCELLED'), 0)::text AS "cancelled",
+          COALESCE(SUM(p.paid_amount) FILTER (WHERE p.student_id IS NULL), 0)::text AS "purged",
+          COALESCE(SUM(p.paid_amount), 0)::text AS "grandTotal"
+        FROM payments p
+        LEFT JOIN students s ON s.id = p.student_id
+        WHERE p.verification_status = 'VERIFIED'
+          AND (${from}::date IS NULL OR p.payment_date >= ${from}::date)
+          AND (${to}::date IS NULL OR p.payment_date <= ${to}::date)
+      `,
     ]);
 
     const byStatus = {
@@ -66,6 +96,15 @@ export async function GET(req: NextRequest) {
       };
     }
 
+    const rawBreakdown = breakdownRows[0];
+    const verifiedBreakdown = {
+      current: Money.fromPrisma(rawBreakdown?.current),
+      archived: Money.fromPrisma(rawBreakdown?.archived),
+      cancelled: Money.fromPrisma(rawBreakdown?.cancelled),
+      purged: Money.fromPrisma(rawBreakdown?.purged),
+      grandTotal: Money.fromPrisma(rawBreakdown?.grandTotal),
+    };
+
     const container = createContainer();
     await container.auditLogRepo.append({
       userId: session.user.id,
@@ -73,7 +112,7 @@ export async function GET(req: NextRequest) {
       actionType: 'EXPORT_FINANCIAL_REPORT',
       entityAffected: 'REPORTS',
       entityId: 'FINANCIAL',
-      payload: { from, to },
+      payload: { from, to, scope },
       ipAddress: meta.ipAddress ?? null,
       userAgent: meta.userAgent ?? null,
       requestId: meta.requestId,
@@ -85,8 +124,10 @@ export async function GET(req: NextRequest) {
         generatedAt: new Date().toISOString(),
         generatedBy: session.user.fullName,
         period: { from, to },
+        scope,
         byStatus,
         byMethod,
+        verifiedBreakdown,
       },
       { status: 200, headers: { 'x-request-id': meta.requestId } },
     );

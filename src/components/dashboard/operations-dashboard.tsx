@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
+  ArrowRight,
   CheckCircle2,
   Clock,
   Plus,
@@ -221,40 +222,56 @@ export function OperationsDashboard({
         />
       </section>
 
-      {/* Row 2: Financial KPI Cards (SUPER_ADMIN only) */}
+      {/* Row 2: Financial KPI Cards (SUPER_ADMIN only — strictly current trainees) */}
       {canViewFinancial && summary.verifiedCollected && summary.outstandingBalance && (
-        <section
-          aria-label={dict.dashboard.financialKpisAria}
-          className="grid grid-cols-1 gap-4 xl:grid-cols-2"
-        >
-          <StatCard
-            layout="wide"
-            label={dict.dashboard.totalVerifiedCollected}
-            value={formatETB(summary.verifiedCollected.current)}
-            {...(verifiedSubtext ? { subtext: verifiedSubtext } : {})}
-            icon={Wallet}
-            iconContainerClass="bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100/80"
-            trend={summary.verifiedCollected}
-            trendKind="currency"
-            sparklineData={sparklines.verifiedCollected}
-            sparklineColor="#059669"
-            href="/reports/financial"
-            loading={isLoading}
-          />
-          <StatCard
-            layout="wide"
-            label={dict.dashboard.totalOutstandingBalance}
-            value={formatETB(summary.outstandingBalance.current)}
-            icon={Scale}
-            iconContainerClass="bg-indigo-50 text-[#5138ee] ring-1 ring-indigo-100/80"
-            trend={summary.outstandingBalance}
-            trendKind="currency"
-            invertTrendSentiment
-            sparklineData={sparklines.outstandingBalance}
-            sparklineColor="#6366f1"
-            href="/students?financialStatus=UNPAID"
-            loading={isLoading}
-          />
+        <section aria-label={dict.dashboard.financialKpisAria} className="space-y-3">
+          <div className="flex flex-wrap items-end justify-between gap-2 px-0.5">
+            <div>
+              <h2 className="text-sm font-bold tracking-tight text-[#0f1528]">
+                {dict.dashboard.moneySnapshotTitle}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {dict.dashboard.moneySnapshotSubtitle}
+              </p>
+            </div>
+            <Link
+              href="/reports/financial"
+              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#5138ee] transition hover:bg-indigo-50"
+            >
+              <span>{dict.dashboard.openFinancialReport}</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <StatCard
+              layout="wide"
+              label={dict.dashboard.totalVerifiedCollected}
+              value={formatETB(summary.verifiedCollected.current)}
+              {...(verifiedSubtext ? { subtext: verifiedSubtext } : {})}
+              icon={Wallet}
+              iconContainerClass="bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100/80"
+              trend={summary.verifiedCollected}
+              trendKind="currency"
+              sparklineData={sparklines.verifiedCollected}
+              sparklineColor="#059669"
+              href="/reports/financial?scope=current"
+              loading={isLoading}
+            />
+            <StatCard
+              layout="wide"
+              label={dict.dashboard.totalOutstandingBalance}
+              value={formatETB(summary.outstandingBalance.current)}
+              icon={Scale}
+              iconContainerClass="bg-indigo-50 text-[#5138ee] ring-1 ring-indigo-100/80"
+              trend={summary.outstandingBalance}
+              trendKind="currency"
+              invertTrendSentiment
+              sparklineData={sparklines.outstandingBalance}
+              sparklineColor="#6366f1"
+              href="/students?financialStatus=UNPAID"
+              loading={isLoading}
+            />
+          </div>
         </section>
       )}
 

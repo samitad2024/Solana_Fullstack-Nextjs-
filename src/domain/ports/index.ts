@@ -138,12 +138,15 @@ export interface CreatePaymentInput {
   recordedBy: string;
 }
 
+export type FinancialReportScope = 'all' | 'current' | 'archived';
+
 export interface PaymentFilterQuery {
   recordedBy?: string;
   verificationStatus?: VerificationStatus | 'ALL';
   method?: PaymentMethod | 'ALL';
   category?: PaymentCategory | 'ALL';
   studentId?: string;
+  studentScope?: FinancialReportScope;
   from?: string;
   to?: string;
   page?: number;

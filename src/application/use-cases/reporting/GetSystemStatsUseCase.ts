@@ -24,7 +24,10 @@ export class GetSystemStatsUseCase {
         _sum: { paidAmount: true },
       }),
       this.db.payment.aggregate({
-        where: { verificationStatus: 'VERIFIED' },
+        where: {
+          verificationStatus: 'VERIFIED',
+          student: { status: { in: ['ACTIVE', 'COC_READY'] } },
+        },
         _sum: { paidAmount: true },
       }),
       this.db.student.aggregate({
