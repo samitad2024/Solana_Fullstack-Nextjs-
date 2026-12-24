@@ -7,19 +7,25 @@ import {
   Award,
   CheckSquare,
   FileSpreadsheet,
+  Globe,
   History,
   LayoutGrid,
   Lock,
+  LogOut,
+  Settings,
   ShieldCheck,
   UserCog,
   Users,
   X,
 } from 'lucide-react';
-import type { UserRole } from '@/domain/entities';
+import type { User } from '@/domain/entities';
 import { useI18n } from '@/components/i18n/i18n-provider';
+import { LanguageSwitcher } from '@/components/i18n/language-switcher';
+import { translateRole } from '@/lib/i18n/helpers';
+import { logoutAction } from '@/server/actions/auth-actions';
 
 interface SidebarProps {
-  role: UserRole;
+  user: User;
   pendingCount: number;
   mobileOpen: boolean;
   onCloseMobile: () => void;
@@ -34,31 +40,23 @@ interface NavItem {
   match: (pathname: string, statusParam: string | null) => boolean;
 }
 
-function AddisSkylineAccent() {
-  return (
-    <svg
-      viewBox="0 0 256 84"
-      fill="none"
-      aria-hidden="true"
-      className="pointer-events-none block h-20 w-full select-none opacity-45"
-    >
-      <path
-        d="M0 84V62h14v-8h10v8h8v-19h14v19h6V46h8v-6h6v6h8v16h7v-26l4-3v-7l3-8 3 8v7l4 3v26h7V52h10v10h12V48h11v14h8v-18h12v18h8V38l10-6 10 6v24h7V50h12v12h9v-9h10v9h14v22H0Z"
-        fill="#1e294a"
-      />
-      <rect x="81" y="10" width="2" height="10" fill="#2a3861" />
-      <circle cx="82" cy="9" r="2.2" fill="#324170" />
-      <path d="M160 39c0-7 6-12 12-12s12 5 12 12H160Z" fill="#253259" />
-      <path d="M0 84V72h256v12H0Z" fill="#0f1528" fillOpacity="0.65" />
-    </svg>
-  );
+function getInitials(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  const first = parts[0];
+  if (!first) return '?';
+  const last = parts[parts.length - 1];
+  if (parts.length === 1 || !last) return Array.from(first).slice(0, 2).join('').toUpperCase();
+  return `${Array.from(first)[0] ?? ''}${Array.from(last)[0] ?? ''}`.toUpperCase();
 }
 
-export function Sidebar({ role, pendingCount, mobileOpen, onCloseMobile }: SidebarProps) {
+export function Sidebar({ user, pendingCount, mobileOpen, onCloseMobile }: SidebarProps) {
   const { dict } = useI18n();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const statusParam = searchParams.get('status');
+  const roleLabel = translateRole(dict, user.role);
+  const settingsActive = pathname.startsWith('/settings/account');
+  const initials = getInitials(user.fullName);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -136,7 +134,7 @@ export function Sidebar({ role, pendingCount, mobileOpen, onCloseMobile }: Sideb
         </p>
         <ul className="mt-2.5 space-y-1">
           {items.map((item) => {
-            const locked = Boolean(item.superAdminOnly && role !== 'SUPER_ADMIN');
+            const locked = Boolean(item.superAdminOnly && user.role !== 'SUPER_ADMIN');
             const active = item.match(pathname, statusParam);
             const Icon = item.icon;
 
@@ -223,19 +221,85 @@ export function Sidebar({ role, pendingCount, mobileOpen, onCloseMobile }: Sideb
         </button>
       </div>
 
-      <nav aria-label={dict.nav.mainNavLabel} className="flex-1 space-y-7 overflow-y-auto px-3 py-6">
+      <nav
+        aria-label={dict.nav.mainNavLabel}
+        className="flex-1 space-y-7 overflow-y-auto px-3 py-6"
+      >
         {renderGroup(dict.nav.groups.operations, operationsItems)}
         {renderGroup(dict.nav.groups.governance, governanceItems)}
       </nav>
 
-      <div className="relative overflow-hidden border-t border-white/[0.07]">
-        <AddisSkylineAccent />
-        <div className="relative z-10 px-4 pb-4 pt-2 text-[11px] leading-relaxed text-slate-400">
-          <p className="font-semibold text-slate-200">{dict.meta.location}</p>
-          <p className="mt-0.5 font-mono text-[10.5px] text-slate-400/90">
-            {dict.meta.currencyLine}
-          </p>
-          <p className="font-mono text-[10.5px] text-slate-400/90">{dict.meta.timezoneLine}</p>
+      <div className="space-y-2.5 border-t border-white/[0.07] p-3">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <span className="flex items-center gap-2 text-[12px] font-medium text-slate-400">
+            <Globe className="h-3.5 w-3.5 shrink-0 text-slate-400/80" aria-hidden="true" />
+            <span>{dict.common.language}</span>
+          </span>
+          <LanguageSwitcher variant="dark" size="compact" showIcon={false} />
+        </div>
+
+        <div className="overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.035]">
+          <div className="flex items-center gap-2.5 p-2.5">
+            <div
+              aria-hidden="true"
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold tracking-[0.02em] ${
+                user.role === 'SUPER_ADMIN'
+                  ? 'bg-gradient-to-br from-[#5138ee] to-[#745bf7] text-white shadow-[0_2px_8px_-2px_rgba(81,56,238,0.65)]'
+                  : 'bg-indigo-500/20 text-indigo-200 ring-1 ring-inset ring-indigo-400/25'
+              }`}
+            >
+              {initials}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[12.5px] font-semibold leading-tight text-white">
+                {user.fullName}
+              </p>
+              <span
+                className={`mt-1 inline-flex items-center rounded px-1.5 py-[1px] text-[9.5px] font-bold leading-tight tracking-[0.06em] ${
+                  user.role === 'SUPER_ADMIN'
+                    ? 'bg-white/[0.09] text-slate-200'
+                    : 'bg-indigo-500/15 text-indigo-200 ring-1 ring-inset ring-indigo-400/25'
+                }`}
+              >
+                {roleLabel}
+              </span>
+            </div>
+          </div>
+
+          <div className="space-y-0.5 border-t border-white/[0.07] p-1.5">
+            <Link
+              href="/settings/account"
+              onClick={onCloseMobile}
+              aria-current={settingsActive ? 'page' : undefined}
+              className={`group flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[12.5px] font-medium transition-colors ${
+                settingsActive
+                  ? 'bg-[#5138ee] text-white shadow-[0_4px_12px_-4px_rgba(81,56,238,0.7)]'
+                  : 'text-slate-300/90 hover:bg-white/[0.06] hover:text-white'
+              }`}
+            >
+              <Settings
+                className={`h-[15px] w-[15px] shrink-0 transition-colors ${
+                  settingsActive ? 'text-white' : 'text-slate-400 group-hover:text-white'
+                }`}
+                aria-hidden="true"
+              />
+              <span className="truncate">{dict.nav.accountSettings}</span>
+            </Link>
+
+            <form action={logoutAction}>
+              <button
+                type="submit"
+                aria-label={dict.nav.signOut}
+                className="group flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[12.5px] font-medium text-slate-300/90 transition-colors hover:bg-rose-500/10 hover:text-rose-300"
+              >
+                <LogOut
+                  className="h-[15px] w-[15px] shrink-0 text-slate-400 transition-colors group-hover:text-rose-400"
+                  aria-hidden="true"
+                />
+                <span className="truncate">{dict.nav.signOut}</span>
+              </button>
+            </form>
+          </div>
         </div>
       </div>
     </div>
