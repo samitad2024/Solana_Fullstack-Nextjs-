@@ -1,8 +1,10 @@
 @import 'tailwindcss';
 
 @theme inline {
-  --font-sans: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans:
+    var(--font-plus-jakarta), var(--font-noto-ethiopic), system-ui, -apple-system, sans-serif;
+  --font-mono:
+    var(--font-jetbrains-mono), var(--font-noto-ethiopic), ui-monospace, SFMono-Regular, monospace;
   --color-canvas: #f4f6fb;
   --color-surface: #ffffff;
   --color-border-hairline: #e6eaf2;
@@ -18,6 +20,15 @@
     color: var(--color-ink);
     background-color: var(--color-canvas);
     -webkit-font-smoothing: antialiased;
+  }
+
+  html[lang='am'] body {
+    line-height: 1.55;
+  }
+
+  html[lang='am'] .table-head {
+    text-transform: none;
+    letter-spacing: 0.01em;
   }
 
   code,

@@ -4,10 +4,8 @@ import { useId } from 'react';
 import Link from 'next/link';
 import { ArrowDownRight, ArrowUpRight, Minus, type LucideIcon } from 'lucide-react';
 import type { MetricTrend } from '@/domain/entities';
-import {
-  buildTrendTitle,
-  formatTrendLabel,
-} from '@/application/use-cases/reporting/analytics-trends';
+import { useI18n } from '@/components/i18n/i18n-provider';
+import { translateTrendLabel, translateTrendTitle } from '@/lib/i18n/helpers';
 
 function buildSparklinePaths(values: number[], width: number, height: number): {
   linePath: string;
@@ -123,8 +121,9 @@ export function StatCard({
   href,
   loading = false,
 }: StatCardProps) {
-  const trendLabel = trend ? formatTrendLabel(trend, trendKind) : null;
-  const trendTitle = trend ? buildTrendTitle(trend, trendKind) : undefined;
+  const { dict } = useI18n();
+  const trendLabel = trend ? translateTrendLabel(dict, trend, trendKind) : null;
+  const trendTitle = trend ? translateTrendTitle(dict, trend, trendKind) : undefined;
 
   let trendToneClass = 'text-slate-500';
   let TrendIcon = Minus;

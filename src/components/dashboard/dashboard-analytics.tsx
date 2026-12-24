@@ -30,7 +30,9 @@ import type {
   FinancialMetricKey,
   PeopleMetricKey,
 } from '@/domain/entities';
+import { useI18n } from '@/components/i18n/i18n-provider';
 import { formatETB } from '@/lib/format/money';
+import type { Dictionary } from '@/lib/i18n/dictionaries/en';
 import { ANALYTICS_RANGE_OPTIONS } from './date-range-filter';
 
 type ViewMode = 'overview' | 'people' | 'financial';
@@ -118,11 +120,31 @@ function toggleSelection<K extends string>(current: K[], key: K): K[] {
   return [...current, key];
 }
 
+function getPeopleMetricLabel(dict: Dictionary, key: PeopleMetricKey): string {
+  switch (key) {
+    case 'totalTrainees':
+      return dict.dashboard.totalTrainees;
+    case 'activeRoster':
+      return dict.dashboard.activeRoster;
+    case 'cocReady':
+      return dict.dashboard.cocReady;
+    case 'pendingApprovals':
+      return dict.dashboard.pendingApprovals;
+  }
+}
+
+function getFinancialMetricLabel(dict: Dictionary, key: FinancialMetricKey): string {
+  return key === 'verifiedCollected'
+    ? dict.dashboard.financialPanel.verifiedCollected
+    : dict.dashboard.financialPanel.outstandingBalance;
+}
+
 function CustomTooltip({
   active,
   payload,
   isFinancial,
-}: TooltipContentProps<number, string> & { isFinancial: boolean }) {
+  collectedShareLabel,
+}: TooltipContentProps<number, string> & { isFinancial: boolean; collectedShareLabel: string }) {
   if (!active || !payload || payload.length === 0) {
     return null;
   }
@@ -178,7 +200,7 @@ function CustomTooltip({
       </ul>
       {sharePct !== null && (
         <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-1.5 text-[11px] text-slate-500">
-          <span>Collected Share</span>
+          <span>{collectedShareLabel}</span>
           <span className="font-mono font-semibold text-emerald-600">{sharePct}%</span>
         </div>
       )}
@@ -190,10 +212,14 @@ function ChartTypeToggle({
   value,
   onChange,
   label,
+  lineLabel,
+  barLabel,
 }: {
   value: ChartType;
   onChange: (next: ChartType) => void;
   label: string;
+  lineLabel: string;
+  barLabel: string;
 }) {
   return (
     <div
@@ -205,8 +231,8 @@ function ChartTypeToggle({
         type="button"
         onClick={() => onChange('line')}
         aria-pressed={value === 'line'}
-        aria-label="Line chart"
-        title="Line chart"
+        aria-label={lineLabel}
+        title={lineLabel}
         className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition ${
           value === 'line'
             ? 'bg-white text-[#5138ee] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
@@ -219,8 +245,8 @@ function ChartTypeToggle({
         type="button"
         onClick={() => onChange('bar')}
         aria-pressed={value === 'bar'}
-        aria-label="Bar chart"
-        title="Bar chart"
+        aria-label={barLabel}
+        title={barLabel}
         className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition ${
           value === 'bar'
             ? 'bg-white text-[#5138ee] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
@@ -252,14 +278,20 @@ function PeopleAnalyticsPanel({
   expanded,
   loading,
 }: PeoplePanelProps) {
+  const { dict, fmt } = useI18n();
   const rows: Array<Record<string, string | number>> = useMemo(
     () => analytics.people.map((row) => ({ ...row })),
     [analytics.people],
   );
 
+  const localizedMetrics = useMemo(
+    () => PEOPLE_METRICS.map((m) => ({ ...m, label: getPeopleMetricLabel(dict, m.key) })),
+    [dict],
+  );
+
   const activeMetrics = useMemo(
-    () => PEOPLE_METRICS.filter((m) => selectedMetrics.includes(m.key)),
-    [selectedMetrics],
+    () => localizedMetrics.filter((m) => selectedMetrics.includes(m.key)),
+    [localizedMetrics, selectedMetrics],
   );
 
   const yTicks = useMemo(
@@ -274,6 +306,7 @@ function PeopleAnalyticsPanel({
   const singleMetric = activeMetrics.length === 1 ? activeMetrics[0]! : null;
   const showPointLabels = singleMetric !== null && rows.length <= 12;
   const rangeMeta = ANALYTICS_RANGE_OPTIONS.find((r) => r.key === analytics.range);
+  const rangeText = rangeMeta ? dict.dashboard.ranges[rangeMeta.key] : null;
 
   function handleDropdownChange(choice: PeopleDropdownChoice) {
     if (choice === 'all') {
@@ -290,24 +323,29 @@ function PeopleAnalyticsPanel({
 
   return (
     <article
-      aria-label="Trainee Overview"
+      aria-label={dict.dashboard.peoplePanel.title}
       className={`card-elevated flex min-w-0 flex-col p-5 transition-opacity ${
         loading ? 'opacity-65' : 'opacity-100'
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-[15px] font-bold tracking-tight text-[#0f1528]">Trainee Overview</h2>
+          <h2 className="text-[15px] font-bold tracking-tight text-[#0f1528]">
+            {dict.dashboard.peoplePanel.title}
+          </h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            Track trainee progress and verification status
-            {expanded && rangeMeta ? ` · ${rangeMeta.description}` : ''}
+            {dict.dashboard.peoplePanel.subtitle}
+            {expanded && rangeText ? ` · ${rangeText.description}` : ''}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative inline-flex items-center">
-            <label htmlFor="people-metric-select" className="mr-1.5 text-xs font-medium text-slate-500">
-              Metric:
+            <label
+              htmlFor="people-metric-select"
+              className="mr-1.5 text-xs font-medium text-slate-500"
+            >
+              {dict.dashboard.peoplePanel.metricLabel}
             </label>
             <div className="relative">
               <select
@@ -316,12 +354,12 @@ function PeopleAnalyticsPanel({
                 onChange={(e) => handleDropdownChange(e.target.value as PeopleDropdownChoice)}
                 className="h-8 appearance-none rounded-lg border border-[#e6eaf2] bg-white pl-2.5 pr-7 text-xs font-semibold text-[#0f1528] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition hover:border-slate-300 focus:border-[#5138ee] focus:outline-none focus:ring-2 focus:ring-[#5138ee]/15"
               >
-                {PEOPLE_METRICS.map((m) => (
+                {localizedMetrics.map((m) => (
                   <option key={m.key} value={m.key}>
                     {m.label}
                   </option>
                 ))}
-                <option value="all">All Metrics</option>
+                <option value="all">{dict.dashboard.peoplePanel.allMetrics}</option>
               </select>
               <ChevronDown
                 className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
@@ -333,7 +371,9 @@ function PeopleAnalyticsPanel({
           <ChartTypeToggle
             value={chartType}
             onChange={onChartTypeChange}
-            label="People chart type"
+            label={dict.dashboard.peoplePanel.chartTypeAria}
+            lineLabel={dict.dashboard.chartTypes.line}
+            barLabel={dict.dashboard.chartTypes.bar}
           />
         </div>
       </div>
@@ -343,9 +383,9 @@ function PeopleAnalyticsPanel({
         <div
           className="mt-4 flex flex-wrap items-center gap-2"
           role="group"
-          aria-label="Filter people metrics"
+          aria-label={dict.dashboard.peoplePanel.filterMetricsAria}
         >
-          {PEOPLE_METRICS.map((metric) => {
+          {localizedMetrics.map((metric) => {
             const active = selectedMetrics.includes(metric.key);
             return (
               <button
@@ -393,7 +433,7 @@ function PeopleAnalyticsPanel({
       <div
         className={`mt-4 w-full min-w-0 ${expanded ? 'h-[330px]' : 'h-[272px]'}`}
         role="img"
-        aria-label="People analytics chart showing trainee and approval counts"
+        aria-label={dict.dashboard.peoplePanel.chartAria}
       >
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           {chartType === 'bar' ? (
@@ -424,6 +464,7 @@ function PeopleAnalyticsPanel({
                   <CustomTooltip
                     {...(props as TooltipContentProps<number, string>)}
                     isFinancial={false}
+                    collectedShareLabel={dict.dashboard.financialPanel.collectedShare}
                   />
                 )}
               />
@@ -481,6 +522,7 @@ function PeopleAnalyticsPanel({
                   <CustomTooltip
                     {...(props as TooltipContentProps<number, string>)}
                     isFinancial={false}
+                    collectedShareLabel={dict.dashboard.financialPanel.collectedShare}
                   />
                 )}
               />
@@ -547,6 +589,7 @@ function PeopleAnalyticsPanel({
                   <CustomTooltip
                     {...(props as TooltipContentProps<number, string>)}
                     isFinancial={false}
+                    collectedShareLabel={dict.dashboard.financialPanel.collectedShare}
                   />
                 )}
               />
@@ -573,10 +616,14 @@ function PeopleAnalyticsPanel({
 
       <div className="sr-only">
         <table>
-          <caption>People Analytics ({rangeMeta?.shortLabel ?? analytics.range})</caption>
+          <caption>
+            {fmt(dict.dashboard.peoplePanel.tableCaption, {
+              range: rangeText?.shortLabel ?? analytics.range,
+            })}
+          </caption>
           <thead>
             <tr>
-              <th>Period</th>
+              <th>{dict.dashboard.peoplePanel.period}</th>
               {activeMetrics.map((m) => (
                 <th key={m.key}>{m.label}</th>
               ))}
@@ -617,17 +664,26 @@ function FinancialAnalyticsPanel({
   expanded,
   loading,
 }: FinancialPanelProps) {
+  const { dict, fmt } = useI18n();
   const rows: Array<Record<string, string | number>> = useMemo(
     () => (analytics.financial ?? []).map((row) => ({ ...row })),
     [analytics.financial],
   );
 
+  const localizedFinancialMetrics = useMemo(
+    () => FINANCIAL_METRICS.map((m) => ({ ...m, label: getFinancialMetricLabel(dict, m.key) })),
+    [dict],
+  );
+
   const activeMetrics = useMemo(() => {
-    if (filter === 'collected') return FINANCIAL_METRICS.filter((m) => m.key === 'verifiedCollected');
-    if (filter === 'outstanding')
-      return FINANCIAL_METRICS.filter((m) => m.key === 'outstandingBalance');
-    return [...FINANCIAL_METRICS];
-  }, [filter]);
+    if (filter === 'collected') {
+      return localizedFinancialMetrics.filter((m) => m.key === 'verifiedCollected');
+    }
+    if (filter === 'outstanding') {
+      return localizedFinancialMetrics.filter((m) => m.key === 'outstandingBalance');
+    }
+    return [...localizedFinancialMetrics];
+  }, [filter, localizedFinancialMetrics]);
 
   const yTicks = useMemo(
     () => computeNiceYTicks(rows, activeMetrics, true),
@@ -636,11 +692,12 @@ function FinancialAnalyticsPanel({
   const yMax = yTicks[yTicks.length - 1] ?? 1000;
   const singleMetric = activeMetrics.length === 1 ? activeMetrics[0]! : null;
   const rangeMeta = ANALYTICS_RANGE_OPTIONS.find((r) => r.key === analytics.range);
+  const rangeText = rangeMeta ? dict.dashboard.ranges[rangeMeta.key] : null;
 
   const filterButtons: ReadonlyArray<{ key: FinancialFilter; label: string }> = [
-    { key: 'both', label: 'Both' },
-    { key: 'collected', label: 'Collected' },
-    { key: 'outstanding', label: 'Outstanding' },
+    { key: 'both', label: dict.dashboard.financialPanel.both },
+    { key: 'collected', label: dict.dashboard.financialPanel.collected },
+    { key: 'outstanding', label: dict.dashboard.financialPanel.outstanding },
   ];
 
   const periodCollectedSum = useMemo(
@@ -651,7 +708,7 @@ function FinancialAnalyticsPanel({
 
   return (
     <article
-      aria-label="Financial Overview"
+      aria-label={dict.dashboard.financialPanel.title}
       className={`card-elevated flex min-w-0 flex-col p-5 transition-opacity ${
         loading ? 'opacity-65' : 'opacity-100'
       }`}
@@ -659,18 +716,18 @@ function FinancialAnalyticsPanel({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-[15px] font-bold tracking-tight text-[#0f1528]">
-            Financial Overview
+            {dict.dashboard.financialPanel.title}
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            Track collections and outstanding balance
-            {expanded && rangeMeta ? ` · ${rangeMeta.description}` : ''}
+            {dict.dashboard.financialPanel.subtitle}
+            {expanded && rangeText ? ` · ${rangeText.description}` : ''}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div
             role="group"
-            aria-label="Financial metric filter"
+            aria-label={dict.dashboard.financialPanel.filterAria}
             className="inline-flex h-8 items-center rounded-lg border border-[#e6eaf2] bg-[#f4f6fb] p-0.5"
           >
             {filterButtons.map((btn) => {
@@ -696,7 +753,9 @@ function FinancialAnalyticsPanel({
           <ChartTypeToggle
             value={chartType}
             onChange={onChartTypeChange}
-            label="Financial chart type"
+            label={dict.dashboard.financialPanel.chartTypeAria}
+            lineLabel={dict.dashboard.chartTypes.line}
+            barLabel={dict.dashboard.chartTypes.bar}
           />
         </div>
       </div>
@@ -704,7 +763,7 @@ function FinancialAnalyticsPanel({
       {/* Clean Legend (+ period summary when expanded) */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          {FINANCIAL_METRICS.map((metric) => {
+          {localizedFinancialMetrics.map((metric) => {
             const visible = activeMetrics.some((m) => m.key === metric.key);
             return (
               <span
@@ -727,13 +786,13 @@ function FinancialAnalyticsPanel({
         {expanded && (
           <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-500">
             <span>
-              Period Collected:{' '}
+              {dict.dashboard.financialPanel.periodCollected}{' '}
               <strong className="font-semibold text-emerald-700">
                 {formatETB(periodCollectedSum)}
               </strong>
             </span>
             <span>
-              Latest Balance:{' '}
+              {dict.dashboard.financialPanel.latestBalance}{' '}
               <strong className="font-semibold text-[#5138ee]">
                 {formatETB(latestOutstanding)}
               </strong>
@@ -745,7 +804,7 @@ function FinancialAnalyticsPanel({
       <div
         className={`mt-4 w-full min-w-0 ${expanded ? 'h-[330px]' : 'h-[272px]'}`}
         role="img"
-        aria-label="Financial analytics chart in ETB"
+        aria-label={dict.dashboard.financialPanel.chartAria}
       >
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           {chartType === 'bar' ? (
@@ -779,6 +838,7 @@ function FinancialAnalyticsPanel({
                   <CustomTooltip
                     {...(props as TooltipContentProps<number, string>)}
                     isFinancial
+                    collectedShareLabel={dict.dashboard.financialPanel.collectedShare}
                   />
                 )}
               />
@@ -827,6 +887,7 @@ function FinancialAnalyticsPanel({
                   <CustomTooltip
                     {...(props as TooltipContentProps<number, string>)}
                     isFinancial
+                    collectedShareLabel={dict.dashboard.financialPanel.collectedShare}
                   />
                 )}
               />
@@ -873,6 +934,7 @@ function FinancialAnalyticsPanel({
                   <CustomTooltip
                     {...(props as TooltipContentProps<number, string>)}
                     isFinancial
+                    collectedShareLabel={dict.dashboard.financialPanel.collectedShare}
                   />
                 )}
               />
@@ -899,10 +961,14 @@ function FinancialAnalyticsPanel({
 
       <div className="sr-only">
         <table>
-          <caption>Financial Analytics ({rangeMeta?.shortLabel ?? analytics.range})</caption>
+          <caption>
+            {fmt(dict.dashboard.financialPanel.tableCaption, {
+              range: rangeText?.shortLabel ?? analytics.range,
+            })}
+          </caption>
           <thead>
             <tr>
-              <th>Period</th>
+              <th>{dict.dashboard.financialPanel.period}</th>
               {activeMetrics.map((m) => (
                 <th key={m.key}>{m.label}</th>
               ))}
@@ -935,6 +1001,7 @@ export function DashboardAnalytics({
   canViewFinancial,
   loading = false,
 }: DashboardAnalyticsProps) {
+  const { dict } = useI18n();
   const [viewMode, setViewMode] = useState<ViewMode>(canViewFinancial ? 'overview' : 'people');
   const [peopleChartType, setPeopleChartType] = useState<ChartType>('line');
   const [financialChartType, setFinancialChartType] = useState<ChartType>('bar');
@@ -946,11 +1013,11 @@ export function DashboardAnalytics({
   const resolvedView: ViewMode = canViewFinancial ? viewMode : 'people';
 
   return (
-    <section aria-label="Operations Analytics" className="space-y-4">
+    <section aria-label={dict.dashboard.analyticsAria} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           role="tablist"
-          aria-label="Analytics view mode"
+          aria-label={dict.dashboard.analyticsTabsAria}
           className="inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-[#e6eaf2] bg-white p-1 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
         >
           {canViewFinancial && (
@@ -967,7 +1034,7 @@ export function DashboardAnalytics({
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Overview</span>
+              <span>{dict.dashboard.tabs.overview}</span>
             </button>
           )}
 
@@ -984,7 +1051,7 @@ export function DashboardAnalytics({
             }`}
           >
             <Users className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>People Analytics</span>
+            <span>{dict.dashboard.tabs.people}</span>
           </button>
 
           {canViewFinancial ? (
@@ -1001,7 +1068,7 @@ export function DashboardAnalytics({
               }`}
             >
               <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Financial Analytics</span>
+              <span>{dict.dashboard.tabs.financial}</span>
             </button>
           ) : (
             <button
@@ -1011,11 +1078,11 @@ export function DashboardAnalytics({
               aria-selected={false}
               aria-disabled="true"
               disabled
-              title="Restricted to Super Administrator"
+              title={dict.common.superAdminOnly}
               className="inline-flex shrink-0 cursor-not-allowed items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-[12.5px] font-medium text-slate-400"
             >
               <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Financial Analytics</span>
+              <span>{dict.dashboard.tabs.financial}</span>
             </button>
           )}
         </div>

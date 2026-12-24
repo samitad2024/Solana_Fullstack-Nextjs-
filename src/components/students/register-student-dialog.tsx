@@ -4,6 +4,8 @@ import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, UserPlus, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { useI18n } from '@/components/i18n/i18n-provider';
+import { translateErrorMessage } from '@/lib/i18n/helpers';
 import { registerStudentAction } from '@/server/actions/student-actions';
 
 interface RegisterStudentDialogProps {
@@ -37,6 +39,7 @@ export function RegisterStudentDialog({
   provisionalCode,
   onClose,
 }: RegisterStudentDialogProps) {
+  const { dict, fmt } = useI18n();
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [isPending, startTransition] = useTransition();
@@ -101,12 +104,16 @@ export function RegisterStudentDialog({
 
       const res = await registerStudentAction(payload);
       if (!res.ok) {
-        setError(res.error);
+        setError(translateErrorMessage(dict, res.error));
         return;
       }
 
       toast.success(
-        `Trainee ${res.data.student.studentId} (${res.data.student.firstName} ${res.data.student.lastName}) registered.`,
+        fmt(dict.students.registerDialog.registeredToast, {
+          code: res.data.student.studentId,
+          firstName: res.data.student.firstName,
+          lastName: res.data.student.lastName,
+        }),
       );
       handleClose();
       router.refresh();
@@ -124,18 +131,18 @@ export function RegisterStudentDialog({
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
             <h2 id="register-student-title" className="text-base font-bold text-slate-900">
-              Register New Trainee
+              {dict.students.registerDialog.title}
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Provisional code:{' '}
+              {dict.students.registerDialog.provisionalCode}{' '}
               <span className="font-mono font-semibold text-slate-800">{provisionalCode}</span>{' '}
-              (provisional) · Step {step} of 2
+              {fmt(dict.students.registerDialog.provisionalSuffix, { step })}
             </p>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            aria-label="Close dialog"
+            aria-label={dict.common.closeDialog}
             className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -155,7 +162,9 @@ export function RegisterStudentDialog({
           {step === 1 ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700">First Name *</label>
+                <label className="block text-xs font-semibold text-slate-700">
+                  {dict.students.registerDialog.firstName}
+                </label>
                 <input
                   required
                   value={form.firstName}
@@ -164,7 +173,9 @@ export function RegisterStudentDialog({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Middle Name *</label>
+                <label className="block text-xs font-semibold text-slate-700">
+                  {dict.students.registerDialog.middleName}
+                </label>
                 <input
                   required
                   value={form.middleName}
@@ -173,7 +184,9 @@ export function RegisterStudentDialog({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Last Name *</label>
+                <label className="block text-xs font-semibold text-slate-700">
+                  {dict.students.registerDialog.lastName}
+                </label>
                 <input
                   required
                   value={form.lastName}
@@ -182,18 +195,22 @@ export function RegisterStudentDialog({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Gender *</label>
+                <label className="block text-xs font-semibold text-slate-700">
+                  {dict.students.registerDialog.gender}
+                </label>
                 <select
                   value={form.gender}
                   onChange={(e) => setForm({ ...form, gender: e.target.value })}
                   className="input-field mt-1 w-full px-3 py-2 text-sm"
                 >
-                  <option value="Male">Male</option>
-                  <option value="Female">Female</option>
+                  <option value="Male">{dict.enums.gender.Male}</option>
+                  <option value="Female">{dict.enums.gender.Female}</option>
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Phone *</label>
+                <label className="block text-xs font-semibold text-slate-700">
+                  {dict.students.registerDialog.phone}
+                </label>
                 <input
                   required
                   placeholder="0912345678"
@@ -204,7 +221,7 @@ export function RegisterStudentDialog({
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700">
-                  Total Fee (ETB) *
+                  {dict.students.registerDialog.totalFee}
                 </label>
                 <input
                   required
@@ -215,33 +232,39 @@ export function RegisterStudentDialog({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Category *</label>
+                <label className="block text-xs font-semibold text-slate-700">
+                  {dict.students.registerDialog.category}
+                </label>
                 <select
                   value={form.machineryCategory}
                   onChange={(e) => setForm({ ...form, machineryCategory: e.target.value })}
                   className="input-field mt-1 w-full px-3 py-2 text-sm"
                 >
-                  <option value="Excavator">Excavator</option>
-                  <option value="Bulldozer">Bulldozer</option>
-                  <option value="Wheel Loader">Wheel Loader</option>
-                  <option value="Crane">Crane</option>
-                  <option value="Grader">Grader</option>
-                  <option value="Forklift">Forklift</option>
+                  <option value="Excavator">{dict.enums.machinery.Excavator}</option>
+                  <option value="Bulldozer">{dict.enums.machinery.Bulldozer}</option>
+                  <option value="Wheel Loader">{dict.enums.machinery['Wheel Loader']}</option>
+                  <option value="Crane">{dict.enums.machinery.Crane}</option>
+                  <option value="Grader">{dict.enums.machinery.Grader}</option>
+                  <option value="Forklift">{dict.enums.machinery.Forklift}</option>
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">License Type</label>
+                <label className="block text-xs font-semibold text-slate-700">
+                  {dict.students.registerDialog.licenseType}
+                </label>
                 <input
-                  placeholder="Optional (e.g. Level 3)"
+                  placeholder={dict.students.registerDialog.licensePlaceholder}
                   value={form.licenseType}
                   onChange={(e) => setForm({ ...form, licenseType: e.target.value })}
                   className="input-field mt-1 w-full px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Program</label>
+                <label className="block text-xs font-semibold text-slate-700">
+                  {dict.students.registerDialog.program}
+                </label>
                 <input
-                  placeholder="Optional (e.g. Heavy Machinery Operator)"
+                  placeholder={dict.students.registerDialog.programPlaceholder}
                   value={form.program}
                   onChange={(e) => setForm({ ...form, program: e.target.value })}
                   className="input-field mt-1 w-full px-3 py-2 text-sm"
@@ -256,14 +279,14 @@ export function RegisterStudentDialog({
                   checked={includeInitialPayment}
                   onChange={(e) => setIncludeInitialPayment(e.target.checked)}
                 />
-                <span>Record an initial payment now (lands in PENDING verification)</span>
+                <span>{dict.students.registerDialog.includeInitialPayment}</span>
               </label>
 
               {includeInitialPayment && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700">
-                      Amount (ETB) *
+                      {dict.students.registerDialog.amount}
                     </label>
                     <input
                       required
@@ -273,24 +296,26 @@ export function RegisterStudentDialog({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">Method *</label>
+                    <label className="block text-xs font-semibold text-slate-700">
+                      {dict.students.registerDialog.method}
+                    </label>
                     <select
                       value={form.paymentMethod}
                       onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })}
                       className="input-field mt-1 w-full px-3 py-2 text-sm"
                     >
-                      <option value="CASH">Cash</option>
-                      <option value="TELEBIRR">Telebirr</option>
-                      <option value="CBE">CBE</option>
-                      <option value="AWASH">Awash</option>
-                      <option value="DASHEN">Dashen</option>
-                      <option value="BANK_TRANSFER">Bank Transfer</option>
-                      <option value="OTHER">Other</option>
+                      <option value="CASH">{dict.enums.paymentMethod.CASH}</option>
+                      <option value="TELEBIRR">{dict.enums.paymentMethod.TELEBIRR}</option>
+                      <option value="CBE">{dict.enums.paymentMethod.CBE}</option>
+                      <option value="AWASH">{dict.enums.paymentMethod.AWASH}</option>
+                      <option value="DASHEN">{dict.enums.paymentMethod.DASHEN}</option>
+                      <option value="BANK_TRANSFER">{dict.enums.paymentMethod.BANK_TRANSFER}</option>
+                      <option value="OTHER">{dict.enums.paymentMethod.OTHER}</option>
                     </select>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700">
-                      Payer Name *
+                      {dict.students.registerDialog.payerName}
                     </label>
                     <input
                       required
@@ -301,7 +326,7 @@ export function RegisterStudentDialog({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700">
-                      Paid Account / Phone *
+                      {dict.students.registerDialog.paidAccount}
                     </label>
                     <input
                       required
@@ -312,10 +337,10 @@ export function RegisterStudentDialog({
                   </div>
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold text-slate-700">
-                      Transaction / Reference Number
+                      {dict.students.registerDialog.txNumber}
                     </label>
                     <input
-                      placeholder="Optional"
+                      placeholder={dict.common.optional}
                       value={form.transactionNumber}
                       onChange={(e) => setForm({ ...form, transactionNumber: e.target.value })}
                       className="input-field mt-1 w-full px-3 py-2 font-mono text-sm"
@@ -336,18 +361,14 @@ export function RegisterStudentDialog({
                 }}
                 className="btn-secondary"
               >
-                Back
+                {dict.common.back}
               </button>
             ) : (
               <span />
             )}
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleClose}
-                className="btn-secondary"
-              >
-                Cancel
+              <button type="button" onClick={handleClose} className="btn-secondary">
+                {dict.common.cancel}
               </button>
               {step === 1 ? (
                 <button
@@ -356,7 +377,7 @@ export function RegisterStudentDialog({
                   onClick={handleNextStep}
                   className="btn-primary text-xs"
                 >
-                  Next: Initial Payment
+                  {dict.students.registerDialog.nextInitialPayment}
                 </button>
               ) : (
                 <button
@@ -370,7 +391,7 @@ export function RegisterStudentDialog({
                   ) : (
                     <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
-                  <span>Register Trainee</span>
+                  <span>{dict.students.registerDialog.submit}</span>
                 </button>
               )}
             </div>

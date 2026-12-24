@@ -2,6 +2,8 @@
 
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, Loader2, Lock } from 'lucide-react';
+import { useI18n } from '@/components/i18n/i18n-provider';
+import { translateErrorMessage } from '@/lib/i18n/helpers';
 import { loginAction, type AuthActionState } from '@/server/actions/auth-actions';
 
 interface LoginFormProps {
@@ -12,6 +14,7 @@ interface LoginFormProps {
 const initialState: AuthActionState = {};
 
 export function LoginForm({ nextPath, sessionEnded = false }: LoginFormProps) {
+  const { dict } = useI18n();
   const [state, formAction, isPending] = useActionState(loginAction, initialState);
   const [username, setUsername] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -41,8 +44,10 @@ export function LoginForm({ nextPath, sessionEnded = false }: LoginFormProps) {
     setClientErrors({});
   }
 
-  const usernameError = clientErrors['username'] ?? state.fields?.['username'];
-  const passwordError = clientErrors['password'] ?? state.fields?.['password'];
+  const rawUsernameError = clientErrors['username'] ?? state.fields?.['username'];
+  const rawPasswordError = clientErrors['password'] ?? state.fields?.['password'];
+  const usernameError = rawUsernameError ? translateErrorMessage(dict, rawUsernameError) : undefined;
+  const passwordError = rawPasswordError ? translateErrorMessage(dict, rawPasswordError) : undefined;
   const isLocked = Boolean(state.lockedMinutes);
 
   return (
@@ -54,7 +59,7 @@ export function LoginForm({ nextPath, sessionEnded = false }: LoginFormProps) {
           role="status"
           className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800"
         >
-          Your session has ended. Please sign in again.
+          {dict.auth.sessionEnded}
         </div>
       )}
 
@@ -63,13 +68,13 @@ export function LoginForm({ nextPath, sessionEnded = false }: LoginFormProps) {
           role="alert"
           className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-red-700"
         >
-          {state.error}
+          {translateErrorMessage(dict, state.error)}
         </div>
       )}
 
       <div>
         <label htmlFor="username" className="field-label">
-          Username
+          {dict.auth.username}
         </label>
         <input
           id="username"
@@ -83,7 +88,7 @@ export function LoginForm({ nextPath, sessionEnded = false }: LoginFormProps) {
           aria-invalid={Boolean(usernameError)}
           aria-describedby={usernameError ? 'username-error' : undefined}
           className="input-field mt-1.5 block h-10 w-full px-3 text-sm"
-          placeholder="Enter your operator username"
+          placeholder={dict.auth.usernamePlaceholder}
         />
         {usernameError && (
           <p id="username-error" className="mt-1 text-xs text-red-600">
@@ -94,7 +99,7 @@ export function LoginForm({ nextPath, sessionEnded = false }: LoginFormProps) {
 
       <div>
         <label htmlFor="password" className="field-label">
-          Password
+          {dict.auth.password}
         </label>
         <div className="relative mt-1.5">
           <input
@@ -109,12 +114,12 @@ export function LoginForm({ nextPath, sessionEnded = false }: LoginFormProps) {
             aria-invalid={Boolean(passwordError)}
             aria-describedby={passwordError ? 'password-error' : undefined}
             className="input-field block h-10 w-full py-2 pl-3 pr-10 text-sm"
-            placeholder="Enter your password"
+            placeholder={dict.auth.passwordPlaceholder}
           />
           <button
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
-            aria-label={showPassword ? 'Hide password' : 'Show password'}
+            aria-label={showPassword ? dict.auth.hidePassword : dict.auth.showPassword}
             className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-700 focus:outline-none"
           >
             {showPassword ? (
@@ -135,12 +140,12 @@ export function LoginForm({ nextPath, sessionEnded = false }: LoginFormProps) {
         {isPending ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            <span>Signing in…</span>
+            <span>{dict.auth.signingIn}</span>
           </>
         ) : (
           <>
             <Lock className="h-4 w-4" aria-hidden="true" />
-            <span>Sign in</span>
+            <span>{dict.auth.signIn}</span>
           </>
         )}
       </button>

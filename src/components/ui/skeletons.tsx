@@ -1,6 +1,11 @@
+'use client';
+
+import { useI18n } from '@/components/i18n/i18n-provider';
+
 export function DashboardSkeleton() {
+  const { dict } = useI18n();
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Loading dashboard">
+    <div className="space-y-6" aria-busy="true" aria-label={dict.common.loadingDashboard}>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-2">
           <div className="h-7 w-56 animate-pulse rounded-lg bg-slate-200/80" />
@@ -26,8 +31,9 @@ export function DashboardSkeleton() {
 }
 
 export function TableSkeleton({ rows = 5 }: { rows?: number }) {
+  const { dict } = useI18n();
   return (
-    <div className="card-minimal overflow-hidden" aria-busy="true" aria-label="Loading table">
+    <div className="card-minimal overflow-hidden" aria-busy="true" aria-label={dict.common.loadingTable}>
       <div className="divide-y divide-slate-200">
         {Array.from({ length: rows }).map((_, i) => (
           <div key={i} className="flex items-center justify-between gap-4 p-4">

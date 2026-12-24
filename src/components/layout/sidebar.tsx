@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import type { UserRole } from '@/domain/entities';
+import { useI18n } from '@/components/i18n/i18n-provider';
 
 interface SidebarProps {
   role: UserRole;
@@ -54,6 +55,7 @@ function AddisSkylineAccent() {
 }
 
 export function Sidebar({ role, pendingCount, mobileOpen, onCloseMobile }: SidebarProps) {
+  const { dict } = useI18n();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const statusParam = searchParams.get('status');
@@ -69,25 +71,25 @@ export function Sidebar({ role, pendingCount, mobileOpen, onCloseMobile }: Sideb
 
   const operationsItems: NavItem[] = [
     {
-      label: 'Dashboard',
+      label: dict.nav.items.dashboard,
       href: '/',
       icon: LayoutGrid,
       match: (p) => p === '/',
     },
     {
-      label: 'Active Students',
+      label: dict.nav.items.activeStudents,
       href: '/students?status=ACTIVE',
       icon: Users,
       match: (p, s) => p.startsWith('/students') && s !== 'COC_READY',
     },
     {
-      label: 'COC Ready',
+      label: dict.nav.items.cocReady,
       href: '/students?status=COC_READY',
       icon: Award,
       match: (p, s) => p.startsWith('/students') && s === 'COC_READY',
     },
     {
-      label: 'Verification Queue',
+      label: dict.nav.items.verificationQueue,
       href: '/verification',
       icon: CheckSquare,
       ...(pendingCount > 0 ? { badge: pendingCount } : {}),
@@ -97,28 +99,28 @@ export function Sidebar({ role, pendingCount, mobileOpen, onCloseMobile }: Sideb
 
   const governanceItems: NavItem[] = [
     {
-      label: 'Financial Reports',
+      label: dict.nav.items.financialReports,
       href: '/reports/financial',
       icon: FileSpreadsheet,
       superAdminOnly: true,
       match: (p) => p.startsWith('/reports/financial'),
     },
     {
-      label: 'COC Roster',
+      label: dict.nav.items.cocRoster,
       href: '/reports/coc-roster',
       icon: Award,
       superAdminOnly: true,
       match: (p) => p.startsWith('/reports/coc-roster'),
     },
     {
-      label: 'Audit Trail',
+      label: dict.nav.items.auditTrail,
       href: '/audit',
       icon: History,
       superAdminOnly: true,
       match: (p) => p.startsWith('/audit'),
     },
     {
-      label: 'Users & Access',
+      label: dict.nav.items.usersAccess,
       href: '/settings/users',
       icon: UserCog,
       superAdminOnly: true,
@@ -142,7 +144,7 @@ export function Sidebar({ role, pendingCount, mobileOpen, onCloseMobile }: Sideb
               return (
                 <li key={item.href}>
                   <span
-                    title="Restricted to Super Administrator"
+                    title={dict.common.superAdminOnly}
                     aria-disabled="true"
                     className="flex cursor-not-allowed items-center justify-between rounded-xl px-3 py-2.5 text-[13px] font-medium text-slate-500/80"
                   >
@@ -204,36 +206,36 @@ export function Sidebar({ role, pendingCount, mobileOpen, onCloseMobile }: Sideb
           </div>
           <div className="min-w-0">
             <p className="truncate text-[13px] font-bold leading-tight text-white">
-              Solana Machinery
+              {dict.meta.orgShort}
             </p>
             <p className="mt-0.5 truncate text-[10.5px] font-medium text-slate-400">
-              Rentals &amp; License Center
+              {dict.meta.orgSubtitle}
             </p>
           </div>
         </Link>
         <button
           type="button"
           onClick={onCloseMobile}
-          aria-label="Close navigation menu"
+          aria-label={dict.nav.closeMenu}
           className="rounded-lg p-1.5 text-slate-400 hover:bg-white/[0.08] hover:text-white lg:hidden"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
-      <nav aria-label="Main navigation" className="flex-1 space-y-7 overflow-y-auto px-3 py-6">
-        {renderGroup('OPERATIONS', operationsItems)}
-        {renderGroup('GOVERNANCE & RECORDS', governanceItems)}
+      <nav aria-label={dict.nav.mainNavLabel} className="flex-1 space-y-7 overflow-y-auto px-3 py-6">
+        {renderGroup(dict.nav.groups.operations, operationsItems)}
+        {renderGroup(dict.nav.groups.governance, governanceItems)}
       </nav>
 
       <div className="relative overflow-hidden border-t border-white/[0.07]">
         <AddisSkylineAccent />
         <div className="relative z-10 px-4 pb-4 pt-2 text-[11px] leading-relaxed text-slate-400">
-          <p className="font-semibold text-slate-200">Bole Sub-City, Addis Ababa</p>
-          <p className="mt-0.5 font-mono text-[10.5px] text-slate-400/90">Currency: ETB</p>
-          <p className="font-mono text-[10.5px] text-slate-400/90">
-            Timezone: Africa/Addis_Ababa (UTC+3)
+          <p className="font-semibold text-slate-200">{dict.meta.location}</p>
+          <p className="mt-0.5 font-mono text-[10.5px] text-slate-400/90">
+            {dict.meta.currencyLine}
           </p>
+          <p className="font-mono text-[10.5px] text-slate-400/90">{dict.meta.timezoneLine}</p>
         </div>
       </div>
     </div>

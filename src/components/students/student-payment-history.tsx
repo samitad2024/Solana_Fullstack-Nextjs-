@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import { FileText, Image as ImageIcon, Wallet } from 'lucide-react';
 import type { Payment, PaymentProof, Student } from '@/domain/entities';
+import { useI18n } from '@/components/i18n/i18n-provider';
 import { formatETB } from '@/lib/format/money';
+import { translatePaymentMethod, translateStatus } from '@/lib/i18n/helpers';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatusPill } from '@/components/ui/status-pill';
 import { ProofPreviewDialog } from '@/components/payments/proof-preview-dialog';
@@ -17,6 +19,7 @@ export function StudentPaymentHistory({
   student: Student;
   todayDate: string;
 }) {
+  const { dict, fmt } = useI18n();
   const [receiptPayment, setReceiptPayment] = useState<Payment | null>(null);
   const [previewTarget, setPreviewTarget] = useState<{
     paymentId: string;
@@ -31,9 +34,9 @@ export function StudentPaymentHistory({
     <section className="card-elevated overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eef2f6] px-5 py-4 sm:px-6">
         <div>
-          <h2 className="section-title">Payment History</h2>
+          <h2 className="section-title">{dict.students.paymentHistory.title}</h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            {payments.length} recorded installment transaction(s)
+            {fmt(dict.students.paymentHistory.subtitle, { count: payments.length })}
           </p>
         </div>
         <button
@@ -42,13 +45,15 @@ export function StudentPaymentHistory({
           title={
             canRecordPayment
               ? undefined
-              : `Payments cannot be recorded for ${student.status.toLowerCase()} trainees.`
+              : fmt(dict.students.paymentHistory.paymentsDisabledTooltip, {
+                  status: translateStatus(dict, student.status),
+                })
           }
           onClick={() => setRecordOpen(true)}
           className="btn-primary h-9 px-3.5 text-xs"
         >
           <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Record payment</span>
+          <span>{dict.students.paymentHistory.recordPayment}</span>
         </button>
       </div>
 
@@ -56,8 +61,8 @@ export function StudentPaymentHistory({
         <div className="p-6">
           <EmptyState
             icon={Wallet}
-            title="No payments recorded yet"
-            description="Record the first installment payment for this trainee."
+            title={dict.students.paymentHistory.emptyTitle}
+            description={dict.students.paymentHistory.emptyDescription}
           />
         </div>
       ) : (
@@ -66,22 +71,22 @@ export function StudentPaymentHistory({
             <thead className="table-head">
               <tr>
                 <th scope="col" className="px-5 py-3.5">
-                  Payment / Receipt
+                  {dict.students.paymentHistory.paymentReceipt}
                 </th>
                 <th scope="col" className="px-5 py-3.5">
-                  Date
+                  {dict.students.paymentHistory.date}
                 </th>
                 <th scope="col" className="px-5 py-3.5">
-                  Method / TX
+                  {dict.students.paymentHistory.methodTx}
                 </th>
                 <th scope="col" className="px-5 py-3.5 text-right">
-                  Amount
+                  {dict.students.paymentHistory.amount}
                 </th>
                 <th scope="col" className="px-5 py-3.5">
-                  Status
+                  {dict.students.paymentHistory.status}
                 </th>
                 <th scope="col" className="px-5 py-3.5 text-right">
-                  Actions
+                  {dict.students.paymentHistory.actions}
                 </th>
               </tr>
             </thead>
@@ -96,7 +101,9 @@ export function StudentPaymentHistory({
                     {p.paymentDate}
                   </td>
                   <td className="px-5 py-3.5">
-                    <p className="font-medium text-[#0f1528]">{p.paymentMethod}</p>
+                    <p className="font-medium text-[#0f1528]">
+                      {translatePaymentMethod(dict, p.paymentMethod)}
+                    </p>
                     {p.transactionNumber && (
                       <p className="mt-0.5 font-mono text-[11px] text-slate-400">
                         {p.transactionNumber}
@@ -120,7 +127,7 @@ export function StudentPaymentHistory({
                         className="btn-secondary h-8 px-2.5 py-0 text-[11.5px]"
                       >
                         <FileText className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                        <span>Receipt</span>
+                        <span>{dict.students.paymentHistory.receipt}</span>
                       </button>
                       {p.proofs[0] && (
                         <button
@@ -129,7 +136,7 @@ export function StudentPaymentHistory({
                           className="btn-secondary h-8 px-2.5 py-0 text-[11.5px]"
                         >
                           <ImageIcon className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                          <span>Proof</span>
+                          <span>{dict.students.paymentHistory.proof}</span>
                         </button>
                       )}
                     </div>

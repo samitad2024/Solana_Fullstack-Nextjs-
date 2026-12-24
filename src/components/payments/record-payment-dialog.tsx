@@ -6,7 +6,9 @@ import { Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Student } from '@/domain/entities';
 import { getStudentFullName } from '@/domain/entities';
+import { useI18n } from '@/components/i18n/i18n-provider';
 import { formatETB, Money } from '@/lib/format/money';
+import { translateErrorMessage } from '@/lib/i18n/helpers';
 import { recordPaymentAction } from '@/server/actions/payment-actions';
 
 interface RecordPaymentDialogProps {
@@ -22,6 +24,7 @@ export function RecordPaymentDialog({
   todayDate,
   onClose,
 }: RecordPaymentDialogProps) {
+  const { dict, fmt } = useI18n();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -62,14 +65,17 @@ export function RecordPaymentDialog({
     startTransition(async () => {
       const res = await recordPaymentAction(fd);
       if (!res.ok) {
-        setError(res.error);
+        setError(translateErrorMessage(dict, res.error));
         return;
       }
       if (res.data.proofWarning) {
         toast.warning(res.data.proofWarning);
       }
       toast.success(
-        `Payment ${res.data.payment.paymentId} (${formatETB(res.data.payment.paidAmount)}) recorded as PENDING.`,
+        fmt(dict.payments.recordDialog.recordedToast, {
+          paymentId: res.data.payment.paymentId,
+          amount: formatETB(res.data.payment.paidAmount),
+        }),
       );
       onClose();
       router.refresh();
@@ -87,7 +93,7 @@ export function RecordPaymentDialog({
         <div className="flex items-start justify-between border-b border-slate-200 pb-3">
           <div>
             <h2 id="record-payment-title" className="text-base font-bold text-slate-900">
-              Record Payment
+              {dict.payments.recordDialog.title}
             </h2>
             <p className="text-xs text-slate-500">
               {getStudentFullName(student)} · <span className="font-mono">{student.studentId}</span>
@@ -96,7 +102,7 @@ export function RecordPaymentDialog({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close dialog"
+            aria-label={dict.common.closeDialog}
             className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -105,13 +111,13 @@ export function RecordPaymentDialog({
 
         <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-3 text-xs">
           <div>
-            <span className="text-slate-500">Current Remaining:</span>
+            <span className="text-slate-500">{dict.payments.recordDialog.currentRemaining}</span>
             <p className="font-mono font-bold text-slate-900">
               {formatETB(student.remainingBalance)}
             </p>
           </div>
           <div>
-            <span className="text-slate-500">Projected After Verification:</span>
+            <span className="text-slate-500">{dict.payments.recordDialog.projectedAfter}</span>
             <p className="font-mono font-bold text-blue-700">{formatETB(projectedRemaining)}</p>
           </div>
         </div>
@@ -128,13 +134,15 @@ export function RecordPaymentDialog({
 
           {isOverpay && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
-              Overpayment notice: amount exceeds current remaining balance.
+              {dict.payments.recordDialog.overpaymentNotice}
             </div>
           )}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Amount (ETB) *</label>
+              <label className="block text-xs font-semibold text-slate-700">
+                {dict.payments.recordDialog.amount}
+              </label>
               <input
                 required
                 value={amount}
@@ -143,36 +151,42 @@ export function RecordPaymentDialog({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Category *</label>
+              <label className="block text-xs font-semibold text-slate-700">
+                {dict.payments.recordDialog.category}
+              </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 className="input-field mt-1 w-full px-3 py-2 text-sm"
               >
-                <option value="FIRST_ROUND">First Round</option>
-                <option value="SECOND_ROUND">Second Round</option>
-                <option value="EXAMINATION">Examination</option>
-                <option value="ADDITIONAL">Additional</option>
+                <option value="FIRST_ROUND">{dict.enums.paymentCategory.FIRST_ROUND}</option>
+                <option value="SECOND_ROUND">{dict.enums.paymentCategory.SECOND_ROUND}</option>
+                <option value="EXAMINATION">{dict.enums.paymentCategory.EXAMINATION}</option>
+                <option value="ADDITIONAL">{dict.enums.paymentCategory.ADDITIONAL}</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Method *</label>
+              <label className="block text-xs font-semibold text-slate-700">
+                {dict.payments.recordDialog.method}
+              </label>
               <select
                 value={method}
                 onChange={(e) => setMethod(e.target.value)}
                 className="input-field mt-1 w-full px-3 py-2 text-sm"
               >
-                <option value="CASH">Cash</option>
-                <option value="TELEBIRR">Telebirr</option>
-                <option value="CBE">CBE</option>
-                <option value="AWASH">Awash</option>
-                <option value="DASHEN">Dashen</option>
-                <option value="BANK_TRANSFER">Bank Transfer</option>
-                <option value="OTHER">Other</option>
+                <option value="CASH">{dict.enums.paymentMethod.CASH}</option>
+                <option value="TELEBIRR">{dict.enums.paymentMethod.TELEBIRR}</option>
+                <option value="CBE">{dict.enums.paymentMethod.CBE}</option>
+                <option value="AWASH">{dict.enums.paymentMethod.AWASH}</option>
+                <option value="DASHEN">{dict.enums.paymentMethod.DASHEN}</option>
+                <option value="BANK_TRANSFER">{dict.enums.paymentMethod.BANK_TRANSFER}</option>
+                <option value="OTHER">{dict.enums.paymentMethod.OTHER}</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Payment Date *</label>
+              <label className="block text-xs font-semibold text-slate-700">
+                {dict.payments.recordDialog.paymentDate}
+              </label>
               <input
                 type="date"
                 max={todayDate}
@@ -183,7 +197,9 @@ export function RecordPaymentDialog({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Payer Name *</label>
+              <label className="block text-xs font-semibold text-slate-700">
+                {dict.payments.recordDialog.payerName}
+              </label>
               <input
                 required
                 value={payerName}
@@ -193,7 +209,9 @@ export function RecordPaymentDialog({
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700">
-                {method === 'TELEBIRR' ? 'Sending Phone *' : 'Paid Account / Reference *'}
+                {method === 'TELEBIRR'
+                  ? dict.payments.recordDialog.sendingPhone
+                  : dict.payments.recordDialog.paidAccount}
               </label>
               <input
                 required
@@ -204,10 +222,10 @@ export function RecordPaymentDialog({
             </div>
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-slate-700">
-                Transaction / Reference Number
+                {dict.payments.recordDialog.txNumber}
               </label>
               <input
-                placeholder="Optional"
+                placeholder={dict.common.optional}
                 value={txNumber}
                 onChange={(e) => setTxNumber(e.target.value)}
                 className="input-field mt-1 w-full px-3 py-2 font-mono text-sm"
@@ -216,20 +234,12 @@ export function RecordPaymentDialog({
           </div>
 
           <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn-secondary"
-            >
-              Cancel
+            <button type="button" onClick={onClose} className="btn-secondary">
+              {dict.common.cancel}
             </button>
-            <button
-              type="submit"
-              disabled={isPending}
-              className="btn-primary text-xs"
-            >
+            <button type="submit" disabled={isPending} className="btn-primary text-xs">
               {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-              <span>Record Payment</span>
+              <span>{dict.payments.recordDialog.submit}</span>
             </button>
           </div>
         </form>

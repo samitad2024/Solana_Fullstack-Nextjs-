@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
+import { useI18n } from '@/components/i18n/i18n-provider';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -20,14 +21,15 @@ export function ConfirmDialog({
   open,
   title,
   description,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel,
+  cancelLabel,
   variant = 'default',
   isPending = false,
   onConfirm,
   onCancel,
   children,
 }: ConfirmDialogProps) {
+  const { dict } = useI18n();
   useEffect(() => {
     if (!open) return;
     function onKeyDown(e: KeyboardEvent) {
@@ -57,7 +59,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={isPending}
-            aria-label="Close dialog"
+            aria-label={dict.common.closeDialog}
             className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -72,7 +74,7 @@ export function ConfirmDialog({
             disabled={isPending}
             className="btn-secondary"
           >
-            {cancelLabel}
+            {cancelLabel ?? dict.common.cancel}
           </button>
           <button
             type="button"
@@ -84,7 +86,7 @@ export function ConfirmDialog({
                 : 'bg-[#0f1528] hover:bg-[#1b2442] focus-visible:ring-[#5138ee]'
             }`}
           >
-            {isPending ? 'Processing…' : confirmLabel}
+            {isPending ? dict.common.processing : (confirmLabel ?? dict.common.confirm)}
           </button>
         </div>
       </div>

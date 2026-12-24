@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { ExternalLink, X } from 'lucide-react';
 import type { PaymentProof } from '@/domain/entities';
+import { useI18n } from '@/components/i18n/i18n-provider';
 
 export function ProofPreviewDialog({
   paymentId,
@@ -13,6 +14,7 @@ export function ProofPreviewDialog({
   proof: PaymentProof | null;
   onClose: () => void;
 }) {
+  const { dict, fmt } = useI18n();
   useEffect(() => {
     if (!proof) return;
     function onKey(e: KeyboardEvent) {
@@ -41,7 +43,7 @@ export function ProofPreviewDialog({
               {proof.fileName}
             </h2>
             <p className="font-mono text-[11px] text-slate-500">
-              {proof.fileType} · {proof.fileSize} bytes
+              {fmt(dict.payments.proofDialog.bytes, { type: proof.fileType, size: proof.fileSize })}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -52,12 +54,12 @@ export function ProofPreviewDialog({
               className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Open</span>
+              <span>{dict.common.open}</span>
             </a>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close proof preview"
+              aria-label={dict.payments.proofDialog.closeAria}
               className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
             >
               <X className="h-4 w-4" aria-hidden="true" />

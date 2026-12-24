@@ -9,8 +9,14 @@ import type {
   PaymentProof,
   UserRole,
 } from '@/domain/entities';
+import { useI18n } from '@/components/i18n/i18n-provider';
 import { formatAddisDateTime } from '@/lib/format/date';
 import { formatETB } from '@/lib/format/money';
+import {
+  translateMachinery,
+  translatePaymentCategory,
+  translatePaymentMethod,
+} from '@/lib/i18n/helpers';
 import { StatusPill } from '@/components/ui/status-pill';
 
 export const PAYMENT_CATEGORY_LABELS: Record<PaymentCategory, string> = {
@@ -62,6 +68,7 @@ export function PaymentDetailDialog({
   onReject,
   onClose,
 }: PaymentDetailDialogProps) {
+  const { dict, fmt } = useI18n();
   const onAutoPrintDoneRef = useRef(onAutoPrintDone);
   useEffect(() => {
     onAutoPrintDoneRef.current = onAutoPrintDone;
@@ -105,7 +112,7 @@ export function PaymentDetailDialog({
         <div className="no-print mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
           <div>
             <h2 id="payment-detail-title" className="text-sm font-bold text-slate-900">
-              Payment Detail
+              {dict.payments.detailDialog.title}
             </h2>
             <p className="font-mono text-[11px] text-slate-500">{payment.paymentId}</p>
           </div>
@@ -116,12 +123,12 @@ export function PaymentDetailDialog({
               className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Print</span>
+              <span>{dict.common.print}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close payment detail"
+              aria-label={dict.payments.detailDialog.closeAria}
               className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
             >
               <X className="h-4 w-4" aria-hidden="true" />
@@ -131,100 +138,101 @@ export function PaymentDetailDialog({
 
         <div id="printable-payment-detail" className="space-y-4 text-xs">
           <div className="border-b border-slate-300 pb-3 text-center">
-            <p className="text-sm font-bold text-slate-900">
-              Solana Machinery Rentals &amp; License Center
-            </p>
-            <p className="text-[11px] text-slate-600">Bole Sub-City, Addis Ababa, Ethiopia</p>
+            <p className="text-sm font-bold text-slate-900">{dict.meta.orgFull}</p>
+            <p className="text-[11px] text-slate-600">{dict.meta.locationFull}</p>
             <p className="mt-1 font-mono text-xs font-bold text-slate-900">
-              Payment Verification Detail · {payment.receiptNumber}
+              {fmt(dict.payments.detailDialog.bannerTitle, { receipt: payment.receiptNumber })}
             </p>
           </div>
 
           {payment.verificationStatus === 'PENDING' && (
             <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-center font-semibold text-amber-900">
-              PENDING VERIFICATION — Not yet applied to authoritative balance
+              {dict.payments.detailDialog.pendingBanner}
             </div>
           )}
 
           {canReview && isSelfRecorded && (
             <div className="rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-amber-900">
-              Self-verification notice: You recorded this payment yourself (verifying it will be
-              flagged in the audit log).
+              {dict.payments.detailDialog.selfVerifyBanner}
             </div>
           )}
 
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 border-b border-slate-200 pb-4">
-            <dt className="text-slate-500">Payment Code</dt>
+            <dt className="text-slate-500">{dict.payments.detailDialog.paymentCode}</dt>
             <dd className="text-right font-mono font-semibold text-slate-900">
               {payment.paymentId}
             </dd>
 
-            <dt className="text-slate-500">Receipt Number</dt>
+            <dt className="text-slate-500">{dict.payments.detailDialog.receiptNumber}</dt>
             <dd className="text-right font-mono font-semibold text-slate-900">
               {payment.receiptNumber}
             </dd>
 
-            <dt className="text-slate-500">Status</dt>
+            <dt className="text-slate-500">{dict.payments.detailDialog.status}</dt>
             <dd className="text-right">
               <StatusPill status={payment.verificationStatus} />
             </dd>
 
-            <dt className="text-slate-500">Trainee</dt>
+            <dt className="text-slate-500">{dict.payments.detailDialog.trainee}</dt>
             <dd className="text-right font-semibold text-slate-900">{traineeName}</dd>
 
-            <dt className="text-slate-500">Trainee Code</dt>
+            <dt className="text-slate-500">{dict.payments.detailDialog.traineeCode}</dt>
             <dd className="text-right font-mono text-slate-800">{traineeCode}</dd>
 
-            <dt className="text-slate-500">Machinery Category</dt>
-            <dd className="text-right text-slate-800">{machineryCategory}</dd>
-
-            <dt className="text-slate-500">Payment Category</dt>
+            <dt className="text-slate-500">{dict.payments.detailDialog.machineryCategory}</dt>
             <dd className="text-right text-slate-800">
-              {PAYMENT_CATEGORY_LABELS[payment.paymentCategory] ?? payment.paymentCategory}
+              {machineryCategory === '—' ? '—' : translateMachinery(dict, machineryCategory)}
             </dd>
 
-            <dt className="text-slate-500">Payment Method</dt>
+            <dt className="text-slate-500">{dict.payments.detailDialog.paymentCategory}</dt>
+            <dd className="text-right text-slate-800">
+              {translatePaymentCategory(dict, payment.paymentCategory)}
+            </dd>
+
+            <dt className="text-slate-500">{dict.payments.detailDialog.paymentMethod}</dt>
             <dd className="text-right font-medium text-slate-800">
-              {PAYMENT_METHOD_LABELS[payment.paymentMethod] ?? payment.paymentMethod}
+              {translatePaymentMethod(dict, payment.paymentMethod)}
             </dd>
 
-            <dt className="text-slate-500">Transaction Ref</dt>
+            <dt className="text-slate-500">{dict.payments.detailDialog.txRef}</dt>
             <dd className="text-right font-mono text-slate-900">
               {payment.transactionNumber ?? '—'}
             </dd>
 
-            <dt className="text-slate-500">Payer Name</dt>
+            <dt className="text-slate-500">{dict.payments.detailDialog.payerName}</dt>
             <dd className="text-right font-medium text-slate-900">{payment.payerName}</dd>
 
-            <dt className="text-slate-500">Paid Account / Ref</dt>
+            <dt className="text-slate-500">{dict.payments.detailDialog.paidAccountRef}</dt>
             <dd className="text-right font-mono text-slate-900">{payment.paidAccount}</dd>
 
-            <dt className="text-slate-500">Payment Date</dt>
+            <dt className="text-slate-500">{dict.payments.detailDialog.paymentDate}</dt>
             <dd className="text-right font-mono text-slate-800">{payment.paymentDate}</dd>
 
-            <dt className="text-slate-500">Amount Paid</dt>
+            <dt className="text-slate-500">{dict.payments.detailDialog.amountPaid}</dt>
             <dd className="text-right font-mono text-sm font-bold text-slate-900">
               {formatETB(payment.paidAmount)}
             </dd>
 
-            <dt className="text-slate-500">Recorded Remaining Balance</dt>
+            <dt className="text-slate-500">{dict.payments.detailDialog.recordedRemaining}</dt>
             <dd className="text-right font-mono font-semibold text-slate-800">
               {formatETB(payment.remainingBalance)}
             </dd>
 
-            <dt className="text-slate-500">Recorded By</dt>
-            <dd className="text-right text-slate-800">{payment.recordedByName ?? 'Operator'}</dd>
+            <dt className="text-slate-500">{dict.payments.detailDialog.recordedBy}</dt>
+            <dd className="text-right text-slate-800">
+              {payment.recordedByName ?? dict.common.operator}
+            </dd>
 
-            <dt className="text-slate-500">Recorded At</dt>
+            <dt className="text-slate-500">{dict.payments.detailDialog.recordedAt}</dt>
             <dd className="text-right font-mono text-slate-700">
               {formatAddisDateTime(payment.createdAt)}
             </dd>
 
             {payment.verifiedAt && (
               <>
-                <dt className="text-slate-500">Reviewed By</dt>
+                <dt className="text-slate-500">{dict.payments.detailDialog.reviewedBy}</dt>
                 <dd className="text-right text-slate-800">
-                  {payment.verifiedByName ?? 'Super Admin'} (
+                  {payment.verifiedByName ?? dict.payments.detailDialog.superAdminFallback} (
                   {formatAddisDateTime(payment.verifiedAt)})
                 </dd>
               </>
@@ -232,7 +240,7 @@ export function PaymentDetailDialog({
 
             {payment.rejectionReason && (
               <>
-                <dt className="text-slate-500">Rejection Reason</dt>
+                <dt className="text-slate-500">{dict.payments.detailDialog.rejectionReason}</dt>
                 <dd className="text-right text-red-700">{payment.rejectionReason}</dd>
               </>
             )}
@@ -241,7 +249,7 @@ export function PaymentDetailDialog({
           {payment.proofs.length > 0 && (
             <div className="space-y-2">
               <p className="text-xs font-semibold text-slate-700">
-                Attached Proof ({payment.proofs.length})
+                {fmt(dict.payments.detailDialog.attachedProof, { count: payment.proofs.length })}
               </p>
               <ul className="space-y-2">
                 {payment.proofs.map((proof) => (
@@ -262,7 +270,7 @@ export function PaymentDetailDialog({
                         className="no-print inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                       >
                         <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>View proof</span>
+                        <span>{dict.payments.viewProof}</span>
                       </button>
                     )}
                   </li>
@@ -273,12 +281,8 @@ export function PaymentDetailDialog({
         </div>
 
         <div className="no-print mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4">
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-secondary"
-          >
-            Close
+          <button type="button" onClick={onClose} className="btn-secondary">
+            {dict.common.close}
           </button>
 
           {canReview && (onVerify || onReject) && (
@@ -290,7 +294,7 @@ export function PaymentDetailDialog({
                   className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
                 >
                   <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Reject</span>
+                  <span>{dict.payments.reject}</span>
                 </button>
               )}
               {onVerify && (
@@ -300,7 +304,7 @@ export function PaymentDetailDialog({
                   className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Verify</span>
+                  <span>{dict.payments.verify}</span>
                 </button>
               )}
             </div>

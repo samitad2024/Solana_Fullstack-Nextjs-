@@ -5,9 +5,12 @@ import { useRouter } from 'next/navigation';
 import { Loader2, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Student } from '@/domain/entities';
+import { useI18n } from '@/components/i18n/i18n-provider';
+import { translateErrorMessage } from '@/lib/i18n/helpers';
 import { updateStudentDetailsAction } from '@/server/actions/student-actions';
 
 export function StudentEditForm({ student }: { student: Student }) {
+  const { dict } = useI18n();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -35,10 +38,10 @@ export function StudentEditForm({ student }: { student: Student }) {
         licenseType: form.licenseType,
       });
       if (!res.ok) {
-        setError(res.error);
+        setError(translateErrorMessage(dict, res.error));
         return;
       }
-      toast.success('Trainee contact and program details updated.');
+      toast.success(dict.students.editForm.updatedToast);
       router.refresh();
     });
   }
@@ -47,10 +50,8 @@ export function StudentEditForm({ student }: { student: Student }) {
     <form onSubmit={handleSubmit} className="card-elevated space-y-5 p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eef2f6] pb-3.5">
         <div>
-          <h2 className="section-title">Contact &amp; Program Details</h2>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Keep trainee phone numbers and training assignment current
-          </p>
+          <h2 className="section-title">{dict.students.editForm.title}</h2>
+          <p className="mt-0.5 text-xs text-slate-500">{dict.students.editForm.subtitle}</p>
         </div>
         <button type="submit" disabled={isPending} className="btn-primary h-9 px-3.5 text-xs">
           {isPending ? (
@@ -58,7 +59,7 @@ export function StudentEditForm({ student }: { student: Student }) {
           ) : (
             <Save className="h-3.5 w-3.5" aria-hidden="true" />
           )}
-          <span>Save changes</span>
+          <span>{dict.students.editForm.saveChanges}</span>
         </button>
       </div>
 
@@ -73,7 +74,7 @@ export function StudentEditForm({ student }: { student: Student }) {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div>
-          <label className="field-label">Primary Phone *</label>
+          <label className="field-label">{dict.students.editForm.primaryPhone}</label>
           <input
             required
             value={form.phone}
@@ -82,7 +83,7 @@ export function StudentEditForm({ student }: { student: Student }) {
           />
         </div>
         <div>
-          <label className="field-label">Alternative Phone</label>
+          <label className="field-label">{dict.students.editForm.altPhone}</label>
           <input
             value={form.alternativePhone}
             onChange={(e) => setForm({ ...form, alternativePhone: e.target.value })}
@@ -90,7 +91,7 @@ export function StudentEditForm({ student }: { student: Student }) {
           />
         </div>
         <div>
-          <label className="field-label">Emergency Contact</label>
+          <label className="field-label">{dict.students.editForm.emergencyContact}</label>
           <input
             value={form.emergencyContact}
             onChange={(e) => setForm({ ...form, emergencyContact: e.target.value })}
@@ -98,7 +99,7 @@ export function StudentEditForm({ student }: { student: Student }) {
           />
         </div>
         <div>
-          <label className="field-label">Emergency Phone</label>
+          <label className="field-label">{dict.students.editForm.emergencyPhone}</label>
           <input
             value={form.emergencyPhone}
             onChange={(e) => setForm({ ...form, emergencyPhone: e.target.value })}
@@ -106,7 +107,7 @@ export function StudentEditForm({ student }: { student: Student }) {
           />
         </div>
         <div>
-          <label className="field-label">Machinery Category</label>
+          <label className="field-label">{dict.students.editForm.machineryCategory}</label>
           <input
             value={form.machineryCategory}
             onChange={(e) => setForm({ ...form, machineryCategory: e.target.value })}
@@ -114,7 +115,7 @@ export function StudentEditForm({ student }: { student: Student }) {
           />
         </div>
         <div>
-          <label className="field-label">License Type</label>
+          <label className="field-label">{dict.students.editForm.licenseType}</label>
           <input
             value={form.licenseType}
             onChange={(e) => setForm({ ...form, licenseType: e.target.value })}
@@ -122,7 +123,7 @@ export function StudentEditForm({ student }: { student: Student }) {
           />
         </div>
         <div>
-          <label className="field-label">Program</label>
+          <label className="field-label">{dict.students.editForm.program}</label>
           <input
             value={form.program}
             onChange={(e) => setForm({ ...form, program: e.target.value })}

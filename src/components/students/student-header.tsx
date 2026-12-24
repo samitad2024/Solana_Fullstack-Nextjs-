@@ -7,12 +7,15 @@ import { ArrowLeft, Award, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Student, UserRole } from '@/domain/entities';
 import { getStudentFullName } from '@/domain/entities';
+import { useI18n } from '@/components/i18n/i18n-provider';
 import { formatETB, Money } from '@/lib/format/money';
+import { translateErrorMessage, translateMachinery, translateStatus } from '@/lib/i18n/helpers';
 import { updateStudentStatusAction } from '@/server/actions/student-actions';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { StatusPill } from '@/components/ui/status-pill';
 
 export function StudentHeader({ student, role }: { student: Student; role: UserRole }) {
+  const { dict, fmt } = useI18n();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -30,10 +33,15 @@ export function StudentHeader({ student, role }: { student: Student; role: UserR
           : {}),
       });
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(translateErrorMessage(dict, res.error));
         return;
       }
-      toast.success(`Trainee ${student.studentId} moved to ${targetStatus}.`);
+      toast.success(
+        fmt(dict.students.header.movedToast, {
+          code: student.studentId,
+          status: translateStatus(dict, targetStatus),
+        }),
+      );
       setConfirmOpen(false);
       router.refresh();
     });
@@ -48,7 +56,7 @@ export function StudentHeader({ student, role }: { student: Student; role: UserR
             className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-[#0f1528]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Back to roster</span>
+            <span>{dict.students.header.backToRoster}</span>
           </Link>
           <div className="mt-2.5 flex flex-wrap items-center gap-3">
             <h1 className="page-title">{getStudentFullName(student)}</h1>
@@ -59,7 +67,9 @@ export function StudentHeader({ student, role }: { student: Student; role: UserR
               {student.studentId}
             </span>
             <span>·</span>
-            <span className="font-medium text-slate-700">{student.machineryCategory}</span>
+            <span className="font-medium text-slate-700">
+              {translateMachinery(dict, student.machineryCategory)}
+            </span>
             {student.licenseType ? (
               <>
                 <span>·</span>
@@ -76,18 +86,16 @@ export function StudentHeader({ student, role }: { student: Student; role: UserR
         </div>
 
         {role === 'SUPER_ADMIN' && (
-          <button
-            type="button"
-            onClick={() => setConfirmOpen(true)}
-            className="btn-secondary h-9"
-          >
+          <button type="button" onClick={() => setConfirmOpen(true)} className="btn-secondary h-9">
             {targetStatus === 'COC_READY' ? (
               <Award className="h-4 w-4 text-[#5138ee]" aria-hidden="true" />
             ) : (
               <RotateCcw className="h-4 w-4 text-blue-600" aria-hidden="true" />
             )}
             <span>
-              {targetStatus === 'COC_READY' ? 'Move to COC Ready' : 'Revert to Active'}
+              {targetStatus === 'COC_READY'
+                ? dict.students.header.moveToCocReady
+                : dict.students.header.revertToActive}
             </span>
           </button>
         )}
@@ -97,13 +105,18 @@ export function StudentHeader({ student, role }: { student: Student; role: UserR
         open={confirmOpen}
         title={
           targetStatus === 'COC_READY'
-            ? `Move ${student.studentId} to COC Ready?`
-            : `Revert ${student.studentId} to Active?`
+            ? fmt(dict.students.header.confirmMoveTitle, { code: student.studentId })
+            : fmt(dict.students.header.confirmRevertTitle, { code: student.studentId })
         }
         description={
           targetStatus === 'COC_READY' && (hasOutstanding || hasPending)
-            ? `Warning: Trainee still has ${formatETB(student.remainingBalance)} remaining (${formatETB(student.pendingPaidAmount)} pending). Confirm to proceed.`
-            : `Confirm lifecycle status change for ${getStudentFullName(student)}.`
+            ? fmt(dict.students.header.outstandingWarning, {
+                remaining: formatETB(student.remainingBalance),
+                pending: formatETB(student.pendingPaidAmount),
+              })
+            : fmt(dict.students.header.confirmStatusChange, {
+                name: getStudentFullName(student),
+              })
         }
         isPending={isPending}
         onConfirm={handleStatusConfirm}

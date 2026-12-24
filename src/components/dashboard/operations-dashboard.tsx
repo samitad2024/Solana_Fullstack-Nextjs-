@@ -12,8 +12,10 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { AnalyticsRange, DashboardAnalytics as DashboardAnalyticsData } from '@/domain/entities';
+import { useI18n } from '@/components/i18n/i18n-provider';
 import { StatCard } from '@/components/ui/stat-card';
 import { formatETB } from '@/lib/format/money';
+import { translateErrorMessage } from '@/lib/i18n/helpers';
 import { DashboardAnalytics } from './dashboard-analytics';
 import { DateRangeFilter } from './date-range-filter';
 
@@ -26,6 +28,7 @@ export function OperationsDashboard({
   initialData,
   canViewFinancial,
 }: OperationsDashboardProps) {
+  const { dict, fmt } = useI18n();
   const [range, setRange] = useState<AnalyticsRange>(initialData.range);
   const [cache, setCache] = useState<Partial<Record<AnalyticsRange, DashboardAnalyticsData>>>({
     [initialData.range]: initialData,
@@ -87,7 +90,9 @@ export function OperationsDashboard({
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error ?? 'Failed to load dashboard analytics.');
+        throw new Error(
+          body?.error ? translateErrorMessage(dict, body.error) : dict.errors.failedLoadAnalytics,
+        );
       }
       const data = (await res.json()) as DashboardAnalyticsData;
       setCache((prev) => ({ ...prev, [nextRange]: data }));
@@ -97,7 +102,11 @@ export function OperationsDashboard({
       if (err instanceof DOMException && err.name === 'AbortError') {
         return;
       }
-      setFetchError(err instanceof Error ? err.message : 'Unable to refresh dashboard data.');
+      setFetchError(
+        err instanceof Error
+          ? translateErrorMessage(dict, err.message)
+          : dict.errors.unableRefreshDashboard,
+      );
     } finally {
       setLoadingRange((prev) => (prev === nextRange ? null : prev));
     }
@@ -107,7 +116,7 @@ export function OperationsDashboard({
     summary.verifiedCollected &&
     summary.allTimeVerifiedCollected !== null &&
     Math.abs(summary.allTimeVerifiedCollected - summary.verifiedCollected.current) > 0.005
-      ? `All-time: ${formatETB(summary.allTimeVerifiedCollected)}`
+      ? fmt(dict.dashboard.allTime, { amount: formatETB(summary.allTimeVerifiedCollected) })
       : undefined;
 
   return (
@@ -116,11 +125,9 @@ export function OperationsDashboard({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#0f1528] sm:text-[26px]">
-            Operations Dashboard
+            {dict.dashboard.title}
           </h1>
-          <p className="mt-1 text-[13px] text-slate-500">
-            Real-time trainee roster and payment verification overview
-          </p>
+          <p className="mt-1 text-[13px] text-slate-500">{dict.dashboard.subtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -134,7 +141,7 @@ export function OperationsDashboard({
             className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#0f1528] px-4 text-[13px] font-semibold text-white shadow-[0_2px_6px_rgba(15,21,40,0.18)] transition hover:bg-[#1b2442] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5138ee] focus-visible:ring-offset-2"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Register trainee</span>
+            <span>{dict.dashboard.registerTrainee}</span>
           </Link>
         </div>
       </div>
@@ -150,15 +157,18 @@ export function OperationsDashboard({
             onClick={() => setFetchError(null)}
             className="font-semibold underline underline-offset-2 hover:text-rose-900"
           >
-            Dismiss
+            {dict.common.dismiss}
           </button>
         </div>
       )}
 
       {/* Row 1: Operational KPI Cards */}
-      <section aria-label="Operational KPIs" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section
+        aria-label={dict.dashboard.operationalKpisAria}
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
         <StatCard
-          label="Total Trainees"
+          label={dict.dashboard.totalTrainees}
           value={summary.totalTrainees.current.toLocaleString('en-US')}
           icon={Users}
           accentClass="text-[#5138ee]"
@@ -170,7 +180,7 @@ export function OperationsDashboard({
           loading={isLoading}
         />
         <StatCard
-          label="Active Roster"
+          label={dict.dashboard.activeRoster}
           value={summary.activeRoster.current.toLocaleString('en-US')}
           icon={CheckCircle2}
           accentClass="text-blue-600"
@@ -182,7 +192,7 @@ export function OperationsDashboard({
           loading={isLoading}
         />
         <StatCard
-          label="COC Ready"
+          label={dict.dashboard.cocReady}
           value={summary.cocReady.current.toLocaleString('en-US')}
           icon={ShieldCheck}
           accentClass="text-emerald-600"
@@ -194,7 +204,7 @@ export function OperationsDashboard({
           loading={isLoading}
         />
         <StatCard
-          label="Pending Approvals"
+          label={dict.dashboard.pendingApprovals}
           value={summary.pendingApprovals.current.toLocaleString('en-US')}
           {...(canViewFinancial && summary.pendingApprovalsAmount !== null
             ? { subtext: formatETB(summary.pendingApprovalsAmount) }
@@ -213,10 +223,13 @@ export function OperationsDashboard({
 
       {/* Row 2: Financial KPI Cards (SUPER_ADMIN only) */}
       {canViewFinancial && summary.verifiedCollected && summary.outstandingBalance && (
-        <section aria-label="Financial KPIs" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <section
+          aria-label={dict.dashboard.financialKpisAria}
+          className="grid grid-cols-1 gap-4 xl:grid-cols-2"
+        >
           <StatCard
             layout="wide"
-            label="Total Verified Collected"
+            label={dict.dashboard.totalVerifiedCollected}
             value={formatETB(summary.verifiedCollected.current)}
             {...(verifiedSubtext ? { subtext: verifiedSubtext } : {})}
             icon={Wallet}
@@ -230,7 +243,7 @@ export function OperationsDashboard({
           />
           <StatCard
             layout="wide"
-            label="Total Outstanding Balance"
+            label={dict.dashboard.totalOutstandingBalance}
             value={formatETB(summary.outstandingBalance.current)}
             icon={Scale}
             iconContainerClass="bg-indigo-50 text-[#5138ee] ring-1 ring-indigo-100/80"

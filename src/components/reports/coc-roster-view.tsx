@@ -6,8 +6,10 @@ import { Archive, ChevronDown, FileDown } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Student } from '@/domain/entities';
 import { getStudentFullName } from '@/domain/entities';
+import { useI18n } from '@/components/i18n/i18n-provider';
 import { generateCOCRosterPdf } from '@/lib/export/coc-roster-pdf';
 import { formatETB, Money } from '@/lib/format/money';
+import { translateErrorMessage, translateMachinery } from '@/lib/i18n/helpers';
 import { logExportAction } from '@/server/actions/report-actions';
 import { archiveStudentsAction } from '@/server/actions/student-actions';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -29,6 +31,7 @@ export function COCRosterView({
   generatedBy,
   filterError = null,
 }: COCRosterViewProps) {
+  const { locale, dict, fmt } = useI18n();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -54,7 +57,7 @@ export function COCRosterView({
   function handleApplyFilter(e: React.FormEvent) {
     e.preventDefault();
     if (filterFrom && filterTo && filterFrom > filterTo) {
-      toast.error('From date cannot be after To date.');
+      toast.error(dict.errors.fromAfterTo);
       return;
     }
     const sp = new URLSearchParams();
@@ -73,7 +76,7 @@ export function COCRosterView({
       candidateCount: candidates.length,
     });
     if (!auditRes.ok) {
-      toast.error(auditRes.error);
+      toast.error(translateErrorMessage(dict, auditRes.error));
       return;
     }
 
@@ -88,7 +91,7 @@ export function COCRosterView({
       candidateCount: candidates.length,
       candidates,
     });
-    toast.success('COC Candidate Roster PDF downloaded.');
+    toast.success(dict.reports.cocRoster.pdfDownloaded);
   }
 
   function handleConfirmArchive() {
@@ -101,12 +104,10 @@ export function COCRosterView({
         ...(trimmedNote ? { note: trimmedNote } : {}),
       });
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(translateErrorMessage(dict, res.error));
         return;
       }
-      toast.success(
-        `${res.data.count} candidate(s) archived and removed from the COC roster; records and payment history preserved.`,
-      );
+      toast.success(fmt(dict.reports.cocRoster.archivedToast, { count: res.data.count }));
       setSelectedIds([]);
       setArchiveNote('');
       setArchiveOpen(false);
@@ -118,15 +119,23 @@ export function COCRosterView({
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="page-title">COC Candidate Roster</h1>
+          <h1 className="page-title">{dict.reports.cocRoster.title}</h1>
           <p className="page-subtitle">
-            {candidates.length} COC-ready candidate(s) · {selectedIds.length} selected
+            {fmt(dict.reports.cocRoster.subtitle, {
+              total: candidates.length,
+              selected: selectedIds.length,
+            })}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <button type="button" onClick={handleDownloadPdf} className="btn-primary h-10">
+          <button
+            type="button"
+            onClick={handleDownloadPdf}
+            title={locale === 'am' ? dict.common.pdfEnglishOnlyNote : undefined}
+            className="btn-primary h-10"
+          >
             <FileDown className="h-4 w-4" aria-hidden="true" />
-            <span>Download PDF</span>
+            <span>{dict.common.downloadPdf}</span>
           </button>
           <button
             type="button"
@@ -138,24 +147,28 @@ export function COCRosterView({
             className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-4 text-xs font-semibold text-amber-900 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Archive className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Archive Selected</span>
+            <span>{dict.reports.cocRoster.archiveSelected}</span>
           </button>
         </div>
       </div>
+
+      {locale === 'am' && (
+        <p className="text-[11px] text-slate-500">{dict.common.pdfEnglishOnlyNote}</p>
+      )}
 
       {filterError && (
         <div
           role="alert"
           className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700"
         >
-          {filterError}
+          {translateErrorMessage(dict, filterError)}
         </div>
       )}
 
       <form onSubmit={handleApplyFilter} className="card-elevated flex flex-wrap items-end gap-3.5 p-4">
         <div>
           <label htmlFor="coc-from-date" className="field-label">
-            COC From
+            {dict.reports.cocRoster.cocFrom}
           </label>
           <input
             id="coc-from-date"
@@ -168,7 +181,7 @@ export function COCRosterView({
         </div>
         <div>
           <label htmlFor="coc-to-date" className="field-label">
-            COC To
+            {dict.reports.cocRoster.cocTo}
           </label>
           <input
             id="coc-to-date"
@@ -181,7 +194,7 @@ export function COCRosterView({
         </div>
         <div>
           <label htmlFor="coc-category" className="field-label">
-            Category
+            {dict.reports.cocRoster.category}
           </label>
           <div className="relative mt-1.5">
             <select
@@ -191,13 +204,13 @@ export function COCRosterView({
               onChange={(e) => setFilterCategory(e.target.value)}
               className="input-field h-9 appearance-none pl-3 pr-8 text-xs font-semibold"
             >
-              <option value="ALL">All Categories</option>
-              <option value="Excavator">Excavator</option>
-              <option value="Bulldozer">Bulldozer</option>
-              <option value="Wheel Loader">Wheel Loader</option>
-              <option value="Crane">Crane</option>
-              <option value="Grader">Grader</option>
-              <option value="Forklift">Forklift</option>
+              <option value="ALL">{dict.reports.cocRoster.allCategories}</option>
+              <option value="Excavator">{dict.enums.machinery.Excavator}</option>
+              <option value="Bulldozer">{dict.enums.machinery.Bulldozer}</option>
+              <option value="Wheel Loader">{dict.enums.machinery['Wheel Loader']}</option>
+              <option value="Crane">{dict.enums.machinery.Crane}</option>
+              <option value="Grader">{dict.enums.machinery.Grader}</option>
+              <option value="Forklift">{dict.enums.machinery.Forklift}</option>
             </select>
             <ChevronDown
               className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
@@ -206,7 +219,7 @@ export function COCRosterView({
           </div>
         </div>
         <button type="submit" className="btn-primary h-9 px-4 text-xs">
-          Apply
+          {dict.common.apply}
         </button>
         {(fromDate || toDate || (category && category !== 'ALL')) && (
           <button
@@ -219,7 +232,7 @@ export function COCRosterView({
             }}
             className="btn-secondary h-9"
           >
-            Reset
+            {dict.common.reset}
           </button>
         )}
       </form>
@@ -232,23 +245,23 @@ export function COCRosterView({
                 <th scope="col" className="w-12 px-5 py-3.5">
                   <input
                     type="checkbox"
-                    aria-label="Select all candidates"
+                    aria-label={dict.reports.cocRoster.selectAllAria}
                     checked={candidates.length > 0 && selectedIds.length === candidates.length}
                     onChange={(e) => toggleAll(e.target.checked)}
                     className="h-4 w-4 rounded border-slate-300 accent-[#5138ee]"
                   />
                 </th>
                 <th scope="col" className="px-5 py-3.5">
-                  Code
+                  {dict.reports.cocRoster.code}
                 </th>
                 <th scope="col" className="px-5 py-3.5">
-                  Full Name
+                  {dict.reports.cocRoster.fullName}
                 </th>
                 <th scope="col" className="px-5 py-3.5">
-                  Category
+                  {dict.reports.cocRoster.category}
                 </th>
                 <th scope="col" className="px-5 py-3.5 text-right">
-                  Remaining
+                  {dict.reports.cocRoster.remaining}
                 </th>
               </tr>
             </thead>
@@ -256,7 +269,7 @@ export function COCRosterView({
               {candidates.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-5 py-10 text-center text-[13px] text-slate-500">
-                    No COC-ready candidates in this range.
+                    {dict.reports.cocRoster.empty}
                   </td>
                 </tr>
               ) : (
@@ -265,7 +278,9 @@ export function COCRosterView({
                     <td className="px-5 py-3.5">
                       <input
                         type="checkbox"
-                        aria-label={`Select ${c.studentId}`}
+                        aria-label={fmt(dict.reports.cocRoster.selectOneAria, {
+                          code: c.studentId,
+                        })}
                         checked={selectedIds.includes(c.id)}
                         onChange={() => toggleOne(c.id)}
                         className="h-4 w-4 rounded border-slate-300 accent-[#5138ee]"
@@ -277,7 +292,9 @@ export function COCRosterView({
                     <td className="px-5 py-3.5 font-semibold text-[#0f1528]">
                       {getStudentFullName(c)}
                     </td>
-                    <td className="px-5 py-3.5 text-slate-600">{c.machineryCategory}</td>
+                    <td className="px-5 py-3.5 text-slate-600">
+                      {translateMachinery(dict, c.machineryCategory)}
+                    </td>
                     <td
                       className={`whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs font-semibold tabular-nums ${
                         Money.isZero(c.remainingBalance) ? 'text-emerald-600' : 'text-amber-700'
@@ -295,9 +312,9 @@ export function COCRosterView({
 
       <ConfirmDialog
         open={archiveOpen}
-        title={`Archive ${selectedIds.length} completed candidate(s)?`}
-        description="Review what happens before archiving:"
-        confirmLabel="Confirm Archive"
+        title={fmt(dict.reports.cocRoster.archiveTitle, { count: selectedIds.length })}
+        description={dict.reports.cocRoster.archiveDescription}
+        confirmLabel={dict.reports.cocRoster.confirmArchive}
         isPending={isPending}
         onConfirm={handleConfirmArchive}
         onCancel={() => setArchiveOpen(false)}
@@ -305,18 +322,18 @@ export function COCRosterView({
         <div className="space-y-3 text-xs">
           <ul className="space-y-1.5 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-amber-950">
             <li>
-              <span className="font-semibold">Roster:</span> Moves selected candidate(s) out of the
-              COC Candidate Roster to <span className="font-semibold">Archived</span> status.
+              <span className="font-semibold">{dict.reports.cocRoster.bulletRosterLabel}</span>{' '}
+              {dict.reports.cocRoster.bulletRosterBody}
+              <span className="font-semibold">{dict.reports.cocRoster.bulletRosterStatus}</span>
+              {dict.reports.cocRoster.bulletRosterTail}
             </li>
             <li>
-              <span className="font-semibold">Financial records:</span> All payments, receipts, and
-              revenue totals remain permanently preserved.
+              <span className="font-semibold">{dict.reports.cocRoster.bulletFinanceLabel}</span>{' '}
+              {dict.reports.cocRoster.bulletFinanceBody}
             </li>
             <li>
-              <span className="font-semibold">Reversible:</span> To unarchive later, go to{' '}
-              <span className="font-semibold">Active Students</span> → filter by{' '}
-              <span className="font-semibold">Archived</span> → open the trainee →{' '}
-              <span className="font-semibold">Move to COC Ready</span>.
+              <span className="font-semibold">{dict.reports.cocRoster.bulletReversibleLabel}</span>{' '}
+              {dict.reports.cocRoster.bulletReversibleBody}
             </li>
           </ul>
 
@@ -333,8 +350,10 @@ export function COCRosterView({
 
           <div>
             <label htmlFor="archive-note" className="field-label">
-              Archive note{' '}
-              <span className="font-normal text-slate-500">(optional, logged to Audit Trail)</span>
+              {dict.reports.cocRoster.archiveNoteLabel}{' '}
+              <span className="font-normal text-slate-500">
+                {dict.reports.cocRoster.archiveNoteHint}
+              </span>
             </label>
             <textarea
               id="archive-note"
@@ -342,7 +361,7 @@ export function COCRosterView({
               maxLength={500}
               value={archiveNote}
               onChange={(e) => setArchiveNote(e.target.value)}
-              placeholder="e.g. Completed December 2026 COC evaluation batch"
+              placeholder={dict.reports.cocRoster.archiveNotePlaceholder}
               className="input-field mt-1.5 w-full p-2.5 text-xs"
             />
             <p className="mt-0.5 text-right font-mono text-[11px] text-slate-400">

@@ -1,34 +1,38 @@
+'use client';
+
 import { CheckCircle2, Clock, Scale, Wallet } from 'lucide-react';
 import type { Student } from '@/domain/entities';
+import { useI18n } from '@/components/i18n/i18n-provider';
 import { formatETB, Money } from '@/lib/format/money';
 
 export function StudentLedgerSummary({ student }: { student: Student }) {
+  const { dict } = useI18n();
   const isCleared = Money.isZero(student.remainingBalance);
 
   const cards = [
     {
-      label: 'Total Course Fee',
+      label: dict.students.ledger.totalCourseFee,
       value: formatETB(student.totalFee),
       valueClass: 'text-[#0f1528]',
       icon: Wallet,
       iconClass: 'bg-indigo-50 text-[#5138ee] ring-1 ring-indigo-100/80',
     },
     {
-      label: 'Verified Paid',
+      label: dict.students.ledger.verifiedPaid,
       value: formatETB(student.verifiedPaidAmount),
       valueClass: 'text-emerald-600',
       icon: CheckCircle2,
       iconClass: 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100/80',
     },
     {
-      label: 'Pending (Unverified)',
+      label: dict.students.ledger.pendingUnverified,
       value: formatETB(student.pendingPaidAmount),
       valueClass: 'text-amber-600',
       icon: Clock,
       iconClass: 'bg-amber-50 text-amber-600 ring-1 ring-amber-100/80',
     },
     {
-      label: 'Remaining Balance',
+      label: dict.students.ledger.remainingBalance,
       value: formatETB(student.remainingBalance),
       valueClass: isCleared ? 'text-emerald-600' : 'text-[#0f1528]',
       icon: Scale,
@@ -42,11 +46,11 @@ export function StudentLedgerSummary({ student }: { student: Student }) {
     <div className="space-y-3">
       {student.isOverpaid && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
-          Overpayment detected: verified payments exceed course fee by{' '}
+          {dict.students.ledger.overpaymentDetectedPrefix}
           <span className="font-mono font-bold tabular-nums">
             {formatETB(student.overpaidAmount)}
           </span>
-          .
+          {dict.students.ledger.overpaymentDetectedSuffix}
         </div>
       )}
 

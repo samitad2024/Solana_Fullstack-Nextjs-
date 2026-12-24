@@ -2,6 +2,8 @@
 
 import { useActionState, useState } from 'react';
 import { Check, Circle, KeyRound, Loader2 } from 'lucide-react';
+import { useI18n } from '@/components/i18n/i18n-provider';
+import { translateErrorMessage } from '@/lib/i18n/helpers';
 import { changePasswordAction, type AuthActionState } from '@/server/actions/auth-actions';
 
 interface ChangePasswordFormProps {
@@ -12,6 +14,7 @@ interface ChangePasswordFormProps {
 const initialState: AuthActionState = {};
 
 export function ChangePasswordForm({ forced }: ChangePasswordFormProps) {
+  const { dict } = useI18n();
   const [state, formAction, isPending] = useActionState(changePasswordAction, initialState);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -29,7 +32,8 @@ export function ChangePasswordForm({ forced }: ChangePasswordFormProps) {
     setClientError(null);
   }
 
-  const errorMessage = clientError ?? state.error;
+  const rawError = clientError ?? state.error;
+  const errorMessage = rawError ? translateErrorMessage(dict, rawError) : null;
 
   return (
     <form action={formAction} onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -38,7 +42,7 @@ export function ChangePasswordForm({ forced }: ChangePasswordFormProps) {
           role="status"
           className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800"
         >
-          You must set a new password before accessing the dashboard.
+          {dict.auth.mustChangePasswordNotice}
         </div>
       )}
 
@@ -53,7 +57,7 @@ export function ChangePasswordForm({ forced }: ChangePasswordFormProps) {
 
       <div>
         <label htmlFor="currentPassword" className="field-label">
-          Current Password
+          {dict.auth.currentPassword}
         </label>
         <input
           id="currentPassword"
@@ -69,7 +73,7 @@ export function ChangePasswordForm({ forced }: ChangePasswordFormProps) {
 
       <div>
         <label htmlFor="newPassword" className="field-label">
-          New Password
+          {dict.auth.newPassword}
         </label>
         <input
           id="newPassword"
@@ -85,7 +89,7 @@ export function ChangePasswordForm({ forced }: ChangePasswordFormProps) {
 
       <div>
         <label htmlFor="confirmPassword" className="field-label">
-          Confirm New Password
+          {dict.auth.confirmNewPassword}
         </label>
         <input
           id="confirmPassword"
@@ -100,9 +104,7 @@ export function ChangePasswordForm({ forced }: ChangePasswordFormProps) {
       </div>
 
       <ul className="space-y-1.5 rounded-xl border border-[#e6eaf2] bg-[#f8f9fc] p-3 text-xs">
-        {[
-          { ok: matchesConfirm, label: 'Matches confirmation password' },
-        ].map((rule) => (
+        {[{ ok: matchesConfirm, label: dict.auth.matchesConfirmation }].map((rule) => (
           <li
             key={rule.label}
             className={`flex items-center gap-2 ${rule.ok ? 'text-emerald-700' : 'text-slate-500'}`}
@@ -121,12 +123,12 @@ export function ChangePasswordForm({ forced }: ChangePasswordFormProps) {
         {isPending ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            <span>Updating password…</span>
+            <span>{dict.auth.updatingPassword}</span>
           </>
         ) : (
           <>
             <KeyRound className="h-4 w-4" aria-hidden="true" />
-            <span>Update Password</span>
+            <span>{dict.auth.updatePassword}</span>
           </>
         )}
       </button>

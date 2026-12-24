@@ -6,7 +6,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ChevronDown, Search, UserPlus, Users, Wallet } from 'lucide-react';
 import type { Student } from '@/domain/entities';
 import { getStudentFullName } from '@/domain/entities';
+import { useI18n } from '@/components/i18n/i18n-provider';
 import { formatETB, Money } from '@/lib/format/money';
+import { translateMachinery, translateStatus } from '@/lib/i18n/helpers';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatusPill } from '@/components/ui/status-pill';
 import { RecordPaymentDialog } from '@/components/payments/record-payment-dialog';
@@ -62,6 +64,7 @@ export function StudentTable({
   todayDate,
   openRegisterInitially = false,
 }: StudentTableProps) {
+  const { dict, fmt } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [, startTransition] = useTransition();
@@ -109,11 +112,11 @@ export function StudentTable({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="page-title">
-            {searchParams.get('status') === 'COC_READY' ? 'COC Ready Roster' : 'Trainee Roster'}
+            {searchParams.get('status') === 'COC_READY'
+              ? dict.students.cocRosterTitle
+              : dict.students.rosterTitle}
           </h1>
-          <p className="page-subtitle">
-            Search by name, code, phone, transaction number, or receipt number
-          </p>
+          <p className="page-subtitle">{dict.students.rosterSubtitle}</p>
         </div>
         <button
           type="button"
@@ -121,7 +124,7 @@ export function StudentTable({
           className="btn-primary h-10 self-start sm:self-auto"
         >
           <UserPlus className="h-4 w-4" aria-hidden="true" />
-          <span>Register trainee</span>
+          <span>{dict.students.registerTrainee}</span>
         </button>
       </div>
 
@@ -135,72 +138,72 @@ export function StudentTable({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search trainees, TX, or receipt…"
+            placeholder={dict.students.searchPlaceholder}
             className="input-field h-9 w-full pl-9 pr-3 text-[13px]"
           />
         </div>
         <FilterSelect
-          ariaLabel="Filter by status"
+          ariaLabel={dict.students.filters.statusAria}
           value={searchParams.get('status') ?? 'ALL'}
           onChange={(v) => updateParam('status', v)}
         >
-          <option value="ALL">All Statuses</option>
-          <option value="ACTIVE">Active</option>
-          <option value="COC_READY">COC Ready</option>
-          <option value="CANCELLED">Cancelled</option>
-          <option value="ARCHIVED">Archived</option>
+          <option value="ALL">{dict.students.filters.allStatuses}</option>
+          <option value="ACTIVE">{dict.enums.status.ACTIVE}</option>
+          <option value="COC_READY">{dict.enums.status.COC_READY}</option>
+          <option value="CANCELLED">{dict.enums.status.CANCELLED}</option>
+          <option value="ARCHIVED">{dict.enums.status.ARCHIVED}</option>
         </FilterSelect>
         <FilterSelect
-          ariaLabel="Filter by financial status"
+          ariaLabel={dict.students.filters.financialAria}
           value={searchParams.get('financialStatus') ?? 'ALL'}
           onChange={(v) => updateParam('financialStatus', v)}
         >
-          <option value="ALL">All Balances</option>
-          <option value="FULLY_PAID">Fully Paid</option>
-          <option value="UNPAID">Unpaid</option>
+          <option value="ALL">{dict.students.filters.allBalances}</option>
+          <option value="FULLY_PAID">{dict.students.filters.fullyPaid}</option>
+          <option value="UNPAID">{dict.students.filters.unpaid}</option>
         </FilterSelect>
         <FilterSelect
-          ariaLabel="Filter by category"
+          ariaLabel={dict.students.filters.categoryAria}
           value={searchParams.get('category') ?? 'ALL'}
           onChange={(v) => updateParam('category', v)}
         >
-          <option value="ALL">All Categories</option>
-          <option value="Excavator">Excavator</option>
-          <option value="Bulldozer">Bulldozer</option>
-          <option value="Wheel Loader">Wheel Loader</option>
-          <option value="Crane">Crane</option>
-          <option value="Grader">Grader</option>
-          <option value="Forklift">Forklift</option>
+          <option value="ALL">{dict.students.filters.allCategories}</option>
+          <option value="Excavator">{dict.enums.machinery.Excavator}</option>
+          <option value="Bulldozer">{dict.enums.machinery.Bulldozer}</option>
+          <option value="Wheel Loader">{dict.enums.machinery['Wheel Loader']}</option>
+          <option value="Crane">{dict.enums.machinery.Crane}</option>
+          <option value="Grader">{dict.enums.machinery.Grader}</option>
+          <option value="Forklift">{dict.enums.machinery.Forklift}</option>
         </FilterSelect>
         <FilterSelect
-          ariaLabel="Filter by payment verification"
+          ariaLabel={dict.students.filters.verificationAria}
           value={searchParams.get('verificationStatus') ?? 'ALL'}
           onChange={(v) => updateParam('verificationStatus', v)}
         >
-          <option value="ALL">All Payment States</option>
-          <option value="VERIFIED">Has Verified Payment</option>
-          <option value="PENDING">Has Pending Payment</option>
+          <option value="ALL">{dict.students.filters.allPaymentStates}</option>
+          <option value="VERIFIED">{dict.students.filters.hasVerified}</option>
+          <option value="PENDING">{dict.students.filters.hasPending}</option>
         </FilterSelect>
         <FilterSelect
-          ariaLabel="Sort trainees"
+          ariaLabel={dict.students.filters.sortAria}
           value={searchParams.get('sort') ?? 'registeredAt.desc'}
           onChange={(v) => updateParam('sort', v)}
         >
-          <option value="registeredAt.desc">Newest Registered</option>
-          <option value="registeredAt.asc">Oldest Registered</option>
-          <option value="name.asc">Name (A–Z)</option>
-          <option value="name.desc">Name (Z–A)</option>
-          <option value="balance.desc">Highest Remaining</option>
-          <option value="balance.asc">Lowest Remaining</option>
-          <option value="status.asc">Status</option>
+          <option value="registeredAt.desc">{dict.students.filters.newestRegistered}</option>
+          <option value="registeredAt.asc">{dict.students.filters.oldestRegistered}</option>
+          <option value="name.asc">{dict.students.filters.nameAsc}</option>
+          <option value="name.desc">{dict.students.filters.nameDesc}</option>
+          <option value="balance.desc">{dict.students.filters.balanceDesc}</option>
+          <option value="balance.asc">{dict.students.filters.balanceAsc}</option>
+          <option value="status.asc">{dict.students.filters.statusSort}</option>
         </FilterSelect>
       </div>
 
       {students.length === 0 ? (
         <EmptyState
           icon={Users}
-          title="No trainees match these filters"
-          description="Try clearing your search or filters, or register a new trainee."
+          title={dict.students.emptyTitle}
+          description={dict.students.emptyDescription}
           action={
             <button
               type="button"
@@ -210,7 +213,7 @@ export function StudentTable({
               }}
               className="btn-secondary"
             >
-              Clear filters
+              {dict.students.clearFilters}
             </button>
           }
         />
@@ -221,28 +224,28 @@ export function StudentTable({
               <thead className="table-head">
                 <tr>
                   <th scope="col" className="px-5 py-3.5">
-                    Code
+                    {dict.students.columns.code}
                   </th>
                   <th scope="col" className="px-5 py-3.5">
-                    Trainee
+                    {dict.students.columns.trainee}
                   </th>
                   <th scope="col" className="px-5 py-3.5">
-                    Category
+                    {dict.students.columns.category}
                   </th>
                   <th scope="col" className="px-5 py-3.5">
-                    Status
+                    {dict.students.columns.status}
                   </th>
                   <th scope="col" className="px-5 py-3.5 text-right">
-                    Total Fee
+                    {dict.students.columns.totalFee}
                   </th>
                   <th scope="col" className="px-5 py-3.5 text-right">
-                    Verified Paid
+                    {dict.students.columns.verifiedPaid}
                   </th>
                   <th scope="col" className="px-5 py-3.5 text-right">
-                    Remaining
+                    {dict.students.columns.remaining}
                   </th>
                   <th scope="col" className="px-5 py-3.5 text-right">
-                    Actions
+                    {dict.students.columns.actions}
                   </th>
                 </tr>
               </thead>
@@ -266,7 +269,9 @@ export function StudentTable({
                       </Link>
                       <p className="mt-0.5 font-mono text-[11px] text-slate-400">{s.phone}</p>
                     </td>
-                    <td className="px-5 py-3.5 text-slate-600">{s.machineryCategory}</td>
+                    <td className="px-5 py-3.5 text-slate-600">
+                      {translateMachinery(dict, s.machineryCategory)}
+                    </td>
                     <td className="px-5 py-3.5">
                       <StatusPill status={s.status} />
                     </td>
@@ -289,14 +294,16 @@ export function StudentTable({
                         disabled={s.status === 'CANCELLED' || s.status === 'ARCHIVED'}
                         title={
                           s.status === 'CANCELLED' || s.status === 'ARCHIVED'
-                            ? `Payments disabled for ${s.status.toLowerCase()} trainees`
+                            ? fmt(dict.students.paymentsDisabledForStatus, {
+                                status: translateStatus(dict, s.status),
+                              })
                             : undefined
                         }
                         onClick={() => setPaymentStudent(s)}
                         className="btn-secondary h-8 px-3 py-0 text-[11.5px]"
                       >
                         <Wallet className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                        <span>Pay</span>
+                        <span>{dict.students.pay}</span>
                       </button>
                     </td>
                   </tr>
@@ -317,20 +324,20 @@ export function StudentTable({
                       {getStudentFullName(s)}
                     </Link>
                     <p className="mt-0.5 font-mono text-[11px] text-slate-400">
-                      {s.studentId} · {s.machineryCategory}
+                      {s.studentId} · {translateMachinery(dict, s.machineryCategory)}
                     </p>
                   </div>
                   <StatusPill status={s.status} />
                 </div>
                 <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#f8f9fc] px-3 py-2 text-[11.5px]">
                   <div>
-                    <span className="text-slate-400">Verified</span>
+                    <span className="text-slate-400">{dict.students.verified}</span>
                     <p className="font-mono font-semibold text-emerald-600 tabular-nums">
                       {formatETB(s.verifiedPaidAmount)}
                     </p>
                   </div>
                   <div className="text-right">
-                    <span className="text-slate-400">Remaining</span>
+                    <span className="text-slate-400">{dict.students.columns.remaining}</span>
                     <p
                       className={`font-mono font-semibold tabular-nums ${
                         Money.isZero(s.remainingBalance) ? 'text-emerald-600' : 'text-amber-700'
@@ -347,7 +354,7 @@ export function StudentTable({
                   className="btn-secondary min-h-[42px] w-full"
                 >
                   <Wallet className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                  <span>Record payment</span>
+                  <span>{dict.students.recordPayment}</span>
                 </button>
               </div>
             ))}
@@ -355,7 +362,7 @@ export function StudentTable({
 
           <div className="flex items-center justify-between border-t border-[#e6eaf2] bg-[#fafbfd] px-5 py-3 text-xs text-slate-500">
             <span className="font-mono font-medium tabular-nums">
-              {startIdx}–{endIdx} of {total}
+              {fmt(dict.common.rangeOf, { start: startIdx, end: endIdx, total })}
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -364,7 +371,7 @@ export function StudentTable({
                 onClick={() => updateParam('page', String(page - 1))}
                 className="btn-secondary h-8 px-3 py-0"
               >
-                Previous
+                {dict.common.previous}
               </button>
               <button
                 type="button"
@@ -372,7 +379,7 @@ export function StudentTable({
                 onClick={() => updateParam('page', String(page + 1))}
                 className="btn-secondary h-8 px-3 py-0"
               >
-                Next
+                {dict.common.next}
               </button>
             </div>
           </div>

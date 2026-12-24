@@ -6,16 +6,18 @@ import { useRouter } from 'next/navigation';
 import { CheckCircle2, Clock, FileText, Image as ImageIcon, Printer, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Payment, PaymentProof, UserRole } from '@/domain/entities';
+import { useI18n } from '@/components/i18n/i18n-provider';
 import { formatETB, Money } from '@/lib/format/money';
+import {
+  translateErrorMessage,
+  translatePaymentCategory,
+  translatePaymentMethod,
+} from '@/lib/i18n/helpers';
 import { rejectPaymentAction, verifyPaymentAction } from '@/server/actions/payment-actions';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatusPill } from '@/components/ui/status-pill';
-import {
-  PAYMENT_CATEGORY_LABELS,
-  PAYMENT_METHOD_LABELS,
-  PaymentDetailDialog,
-} from './payment-detail-dialog';
+import { PaymentDetailDialog } from './payment-detail-dialog';
 import { ProofPreviewDialog } from './proof-preview-dialog';
 
 interface VerificationQueueProps {
@@ -29,6 +31,7 @@ export function VerificationQueue({
   role,
   currentUserId,
 }: VerificationQueueProps) {
+  const { dict, fmt } = useI18n();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [optimisticPayments, removeOptimistic] = useOptimistic(
@@ -66,12 +69,16 @@ export function VerificationQueue({
       removeOptimistic(target.id);
       const res = await verifyPaymentAction(target.id);
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(translateErrorMessage(dict, res.error));
         router.refresh();
         return;
       }
       toast.success(
-        `Payment ${target.paymentId} verified — ${formatETB(target.paidAmount)} applied to ${target.studentCode ?? 'trainee'}.`,
+        fmt(dict.payments.verifiedToast, {
+          paymentId: target.paymentId,
+          amount: formatETB(target.paidAmount),
+          code: target.studentCode ?? dict.common.trainee,
+        }),
       );
       router.refresh();
     });
@@ -81,7 +88,7 @@ export function VerificationQueue({
     if (!rejectTarget) return;
     const trimmed = rejectReason.trim();
     if (trimmed.length < 5 || trimmed.length > 500) {
-      toast.error('Rejection reason must be between 5 and 500 characters.');
+      toast.error(dict.errors.rejectionLength);
       return;
     }
     const target = rejectTarget;
@@ -92,11 +99,16 @@ export function VerificationQueue({
       removeOptimistic(target.id);
       const res = await rejectPaymentAction(target.id, trimmed);
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(translateErrorMessage(dict, res.error));
         router.refresh();
         return;
       }
-      toast.success(`Payment ${target.paymentId} rejected: ${trimmed}`);
+      toast.success(
+        fmt(dict.payments.rejectedToast, {
+          paymentId: target.paymentId,
+          reason: trimmed,
+        }),
+      );
       router.refresh();
     });
   }
@@ -106,11 +118,11 @@ export function VerificationQueue({
       <div className={detailTarget ? 'no-print space-y-5' : 'space-y-5'}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="page-title">Verification Queue</h1>
+            <h1 className="page-title">{dict.payments.verificationTitle}</h1>
             <p className="page-subtitle">
               {role === 'SUPER_ADMIN'
-                ? 'Pending payments awaiting Super Administrator verification (newest first)'
-                : 'Your submitted payments awaiting Super Administrator verification'}
+                ? dict.payments.verificationSubtitleAdmin
+                : dict.payments.verificationSubtitleSub}
             </p>
           </div>
 
@@ -120,7 +132,9 @@ export function VerificationQueue({
                 <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-50 ring-1 ring-amber-200/80">
                   <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
-                <span className="font-semibold">{optimisticPayments.length} pending</span>
+                <span className="font-semibold">
+                  {fmt(dict.payments.pendingCount, { count: optimisticPayments.length })}
+                </span>
               </div>
               <span className="h-4 w-px bg-[#e6eaf2]" aria-hidden="true" />
               <span className="font-mono text-[13px] font-bold text-[#0f1528] tabular-nums">
@@ -133,8 +147,8 @@ export function VerificationQueue({
         {optimisticPayments.length === 0 ? (
           <EmptyState
             icon={CheckCircle2}
-            title="No payments awaiting verification"
-            description="All submitted installment payments have been reviewed."
+            title={dict.payments.emptyTitle}
+            description={dict.payments.emptyDescription}
           />
         ) : (
           <div className="space-y-4">
@@ -152,7 +166,7 @@ export function VerificationQueue({
                         </span>
                         <StatusPill status={p.verificationStatus} />
                         <span className="rounded-full border border-[#e6eaf2] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
-                          {PAYMENT_CATEGORY_LABELS[p.paymentCategory] ?? p.paymentCategory}
+                          {translatePaymentCategory(dict, p.paymentCategory)}
                         </span>
                       </div>
 
@@ -162,11 +176,11 @@ export function VerificationQueue({
                             href={`/students/${p.studentId}`}
                             className="text-base font-bold text-[#0f1528] transition hover:text-[#5138ee] hover:underline"
                           >
-                            {p.studentName ?? 'Trainee'}
+                            {p.studentName ?? dict.common.trainee}
                           </Link>
                         ) : (
                           <span className="text-base font-bold text-[#0f1528]">
-                            {p.studentName ?? 'Trainee'}
+                            {p.studentName ?? dict.common.trainee}
                           </span>
                         )}
                         <span className="font-mono text-xs text-slate-400">
@@ -177,7 +191,7 @@ export function VerificationQueue({
 
                     <div className="text-left sm:text-right">
                       <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-                        Amount Paid
+                        {dict.payments.amountPaid}
                       </p>
                       <p className="mt-0.5 font-mono text-xl font-bold tracking-tight text-[#0f1528] tabular-nums">
                         {formatETB(p.paidAmount)}
@@ -188,10 +202,10 @@ export function VerificationQueue({
                   <dl className="grid grid-cols-2 gap-4 rounded-xl border border-[#eef2f6] bg-[#f8f9fc] px-4 py-3 text-xs sm:grid-cols-4">
                     <div className="min-w-0">
                       <dt className="text-[10.5px] font-semibold uppercase tracking-[0.05em] text-slate-400">
-                        Method &amp; TX
+                        {dict.payments.methodTx}
                       </dt>
                       <dd className="mt-1 truncate font-semibold text-[#0f1528]">
-                        {PAYMENT_METHOD_LABELS[p.paymentMethod] ?? p.paymentMethod}
+                        {translatePaymentMethod(dict, p.paymentMethod)}
                         {p.transactionNumber ? (
                           <span className="ml-1 font-mono text-[11px] font-normal text-slate-500">
                             · {p.transactionNumber}
@@ -201,7 +215,7 @@ export function VerificationQueue({
                     </div>
                     <div className="min-w-0">
                       <dt className="text-[10.5px] font-semibold uppercase tracking-[0.05em] text-slate-400">
-                        Payer / Account
+                        {dict.payments.payerAccount}
                       </dt>
                       <dd className="mt-1 truncate text-[#0f1528]">
                         <span className="font-semibold">{p.payerName}</span>{' '}
@@ -212,16 +226,16 @@ export function VerificationQueue({
                     </div>
                     <div>
                       <dt className="text-[10.5px] font-semibold uppercase tracking-[0.05em] text-slate-400">
-                        Payment Date
+                        {dict.payments.paymentDate}
                       </dt>
                       <dd className="mt-1 font-mono font-medium text-[#0f1528]">{p.paymentDate}</dd>
                     </div>
                     <div className="min-w-0">
                       <dt className="text-[10.5px] font-semibold uppercase tracking-[0.05em] text-slate-400">
-                        Recorded By
+                        {dict.payments.recordedBy}
                       </dt>
                       <dd className="mt-1 truncate font-medium text-[#0f1528]">
-                        {p.recordedByName ?? 'Operator'}
+                        {p.recordedByName ?? dict.common.operator}
                       </dd>
                     </div>
                   </dl>
@@ -234,7 +248,7 @@ export function VerificationQueue({
                         className="btn-secondary h-8 px-3 py-0"
                       >
                         <FileText className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                        <span>Payment detail</span>
+                        <span>{dict.payments.paymentDetail}</span>
                       </button>
 
                       <button
@@ -243,7 +257,7 @@ export function VerificationQueue({
                         className="btn-secondary h-8 px-3 py-0"
                       >
                         <Printer className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                        <span>Print</span>
+                        <span>{dict.payments.print}</span>
                       </button>
 
                       {p.proofs[0] && (
@@ -253,7 +267,7 @@ export function VerificationQueue({
                           className="btn-secondary h-8 px-3 py-0"
                         >
                           <ImageIcon className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                          <span>View proof</span>
+                          <span>{dict.payments.viewProof}</span>
                         </button>
                       )}
                     </div>
@@ -270,7 +284,7 @@ export function VerificationQueue({
                           className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60"
                         >
                           <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Reject</span>
+                          <span>{dict.payments.reject}</span>
                         </button>
                         <button
                           type="button"
@@ -279,7 +293,7 @@ export function VerificationQueue({
                           className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white shadow-[0_2px_6px_rgba(5,150,105,0.25)] transition hover:bg-emerald-700 disabled:opacity-60"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Verify</span>
+                          <span>{dict.payments.verify}</span>
                         </button>
                       </div>
                     )}
@@ -313,17 +327,21 @@ export function VerificationQueue({
 
       <ConfirmDialog
         open={Boolean(verifyTarget)}
-        title={`Verify payment ${verifyTarget?.paymentId ?? ''}?`}
+        title={fmt(dict.payments.verifyConfirmTitle, {
+          paymentId: verifyTarget?.paymentId ?? '',
+        })}
         description={
           verifyTarget
-            ? `${formatETB(verifyTarget.paidAmount)} will be applied to ${verifyTarget.studentName ?? 'trainee'} (${verifyTarget.studentCode ?? '—'}).${
-                verifyTarget.recordedBy === currentUserId
-                  ? ' Note: You recorded this payment yourself (self-verification will be flagged in the audit log).'
-                  : ''
-              }`
+            ? fmt(dict.payments.verifyConfirmDescription, {
+                amount: formatETB(verifyTarget.paidAmount),
+                name: verifyTarget.studentName ?? dict.common.trainee,
+                code: verifyTarget.studentCode ?? '—',
+                selfNote:
+                  verifyTarget.recordedBy === currentUserId ? dict.payments.selfVerifyNote : '',
+              })
             : ''
         }
-        confirmLabel="Confirm Verify"
+        confirmLabel={dict.payments.confirmVerify}
         isPending={isPending}
         onConfirm={handleConfirmVerify}
         onCancel={() => setVerifyTarget(null)}
@@ -331,9 +349,11 @@ export function VerificationQueue({
 
       <ConfirmDialog
         open={Boolean(rejectTarget)}
-        title={`Reject payment ${rejectTarget?.paymentId ?? ''}?`}
-        description="Rejection is terminal and moves no money. Provide a reason (5–500 characters)."
-        confirmLabel="Confirm Reject"
+        title={fmt(dict.payments.rejectConfirmTitle, {
+          paymentId: rejectTarget?.paymentId ?? '',
+        })}
+        description={dict.payments.rejectConfirmDescription}
+        confirmLabel={dict.payments.confirmReject}
         variant="destructive"
         isPending={isPending}
         onConfirm={handleConfirmReject}
@@ -345,7 +365,7 @@ export function VerificationQueue({
             maxLength={500}
             value={rejectReason}
             onChange={(e) => setRejectReason(e.target.value)}
-            placeholder="Enter rejection reason (5–500 characters)…"
+            placeholder={dict.payments.rejectReasonPlaceholder}
             className="input-field w-full p-2.5 text-xs"
           />
           <p className="mt-1 text-right font-mono text-[11px] text-slate-400">
