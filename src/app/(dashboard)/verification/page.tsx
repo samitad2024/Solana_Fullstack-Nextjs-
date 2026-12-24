@@ -1,10 +1,10 @@
+import { Suspense } from 'react';
 import { VerificationQueue } from '@/components/payments/verification-queue';
+import { VerificationSkeleton } from '@/components/ui/skeletons';
 import { createContainer } from '@/infrastructure/container';
 import { getSession } from '@/server/auth/get-session';
 
-export const instant = false;
-
-export default async function VerificationPage() {
+async function VerificationContent() {
   const session = await getSession();
   if (!session) return null;
 
@@ -20,3 +20,10 @@ export default async function VerificationPage() {
   );
 }
 
+export default function VerificationPage() {
+  return (
+    <Suspense fallback={<VerificationSkeleton />}>
+      <VerificationContent />
+    </Suspense>
+  );
+}

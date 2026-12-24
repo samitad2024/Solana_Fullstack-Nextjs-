@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
-import { Copy, KeyRound, Shield, Trash2, UserCheck, UserPlus, UserX } from 'lucide-react';
+import { Copy, KeyRound, Loader2, Shield, Trash2, UserCheck, UserPlus, UserX } from 'lucide-react';
 import { toast } from 'sonner';
 import type { User } from '@/domain/entities';
 import { useI18n } from '@/components/i18n/i18n-provider';
@@ -26,8 +25,8 @@ export function UserManagementView({
   maxSubAdmins: number;
 }) {
   const { dict, fmt } = useI18n();
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [busyAction, setBusyAction] = useState<string | null>(null);
   const [form, setForm] = useState({ fullName: '', username: '', email: '' });
   const [tempPasswordModal, setTempPasswordModal] = useState<{
     username: string;
@@ -41,19 +40,23 @@ export function UserManagementView({
 
   function handleCreate(e: React.FormEvent) {
     e.preventDefault();
+    setBusyAction('create');
     startTransition(async () => {
-      const res = await createSubAdminAction(form);
-      if (!res.ok) {
-        toast.error(translateErrorMessage(dict, res.error));
-        return;
+      try {
+        const res = await createSubAdminAction(form);
+        if (!res.ok) {
+          toast.error(translateErrorMessage(dict, res.error));
+          return;
+        }
+        setForm({ fullName: '', username: '', email: '' });
+        setTempPasswordModal({
+          username: res.data.user.username,
+          password: res.data.temporaryPassword,
+        });
+        toast.success(fmt(dict.users.createdToast, { username: res.data.user.username }));
+      } finally {
+        setBusyAction(null);
       }
-      setForm({ fullName: '', username: '', email: '' });
-      setTempPasswordModal({
-        username: res.data.user.username,
-        password: res.data.temporaryPassword,
-      });
-      toast.success(fmt(dict.users.createdToast, { username: res.data.user.username }));
-      router.refresh();
     });
   }
 
@@ -61,26 +64,34 @@ export function UserManagementView({
     if (!deactivateTarget) return;
     const target = deactivateTarget;
     setDeactivateTarget(null);
+    setBusyAction(`deactivate:${target.id}`);
     startTransition(async () => {
-      const res = await deactivateSubAdminAction(target.id);
-      if (!res.ok) {
-        toast.error(translateErrorMessage(dict, res.error));
-        return;
+      try {
+        const res = await deactivateSubAdminAction(target.id);
+        if (!res.ok) {
+          toast.error(translateErrorMessage(dict, res.error));
+          return;
+        }
+        toast.success(fmt(dict.users.deactivatedToast, { username: target.username }));
+      } finally {
+        setBusyAction(null);
       }
-      toast.success(fmt(dict.users.deactivatedToast, { username: target.username }));
-      router.refresh();
     });
   }
 
   function handleReactivate(user: User) {
+    setBusyAction(`reactivate:${user.id}`);
     startTransition(async () => {
-      const res = await reactivateSubAdminAction(user.id);
-      if (!res.ok) {
-        toast.error(translateErrorMessage(dict, res.error));
-        return;
+      try {
+        const res = await reactivateSubAdminAction(user.id);
+        if (!res.ok) {
+          toast.error(translateErrorMessage(dict, res.error));
+          return;
+        }
+        toast.success(fmt(dict.users.reactivatedToast, { username: user.username }));
+      } finally {
+        setBusyAction(null);
       }
-      toast.success(fmt(dict.users.reactivatedToast, { username: user.username }));
-      router.refresh();
     });
   }
 
@@ -88,34 +99,42 @@ export function UserManagementView({
     if (!deleteTarget) return;
     const target = deleteTarget;
     setDeleteTarget(null);
+    setBusyAction(`delete:${target.id}`);
     startTransition(async () => {
-      const res = await deleteSubAdminAction(target.id);
-      if (!res.ok) {
-        toast.error(translateErrorMessage(dict, res.error));
-        return;
+      try {
+        const res = await deleteSubAdminAction(target.id);
+        if (!res.ok) {
+          toast.error(translateErrorMessage(dict, res.error));
+          return;
+        }
+        if (res.data.mode === 'soft') {
+          toast.success(fmt(dict.users.softDeletedToast, { username: target.username }));
+        } else {
+          toast.success(fmt(dict.users.deletedToast, { username: target.username }));
+        }
+      } finally {
+        setBusyAction(null);
       }
-      if (res.data.mode === 'soft') {
-        toast.success(fmt(dict.users.softDeletedToast, { username: target.username }));
-      } else {
-        toast.success(fmt(dict.users.deletedToast, { username: target.username }));
-      }
-      router.refresh();
     });
   }
 
   function handleResetPassword(user: User) {
+    setBusyAction(`reset:${user.id}`);
     startTransition(async () => {
-      const res = await resetSubAdminPasswordAction(user.id);
-      if (!res.ok) {
-        toast.error(translateErrorMessage(dict, res.error));
-        return;
+      try {
+        const res = await resetSubAdminPasswordAction(user.id);
+        if (!res.ok) {
+          toast.error(translateErrorMessage(dict, res.error));
+          return;
+        }
+        setTempPasswordModal({
+          username: user.username,
+          password: res.data.temporaryPassword,
+        });
+        toast.success(fmt(dict.users.passwordResetToast, { username: user.username }));
+      } finally {
+        setBusyAction(null);
       }
-      setTempPasswordModal({
-        username: user.username,
-        password: res.data.temporaryPassword,
-      });
-      toast.success(fmt(dict.users.passwordResetToast, { username: user.username }));
-      router.refresh();
     });
   }
 
@@ -182,7 +201,11 @@ export function UserManagementView({
           title={atLimit ? fmt(dict.users.limitTooltip, { max: maxSubAdmins }) : undefined}
           className="btn-primary h-10"
         >
-          <UserPlus className="h-4 w-4" aria-hidden="true" />
+          {busyAction === 'create' ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
+          )}
           <span>
             {atLimit
               ? fmt(dict.users.limitReached, { max: maxSubAdmins })
@@ -227,7 +250,11 @@ export function UserManagementView({
                     onClick={() => handleResetPassword(u)}
                     className="btn-secondary h-8 px-3 py-0"
                   >
-                    <KeyRound className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                    {busyAction === `reset:${u.id}` ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#5138ee]" aria-hidden="true" />
+                    ) : (
+                      <KeyRound className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                    )}
                     <span>{dict.users.resetPassword}</span>
                   </button>
                   {u.isActive ? (
@@ -237,7 +264,11 @@ export function UserManagementView({
                       onClick={() => setDeactivateTarget(u)}
                       className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
                     >
-                      <UserX className="h-3.5 w-3.5" aria-hidden="true" />
+                      {busyAction === `deactivate:${u.id}` ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <UserX className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
                       <span>{dict.users.deactivate}</span>
                     </button>
                   ) : (
@@ -247,7 +278,11 @@ export function UserManagementView({
                       onClick={() => handleReactivate(u)}
                       className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
                     >
-                      <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                      {busyAction === `reactivate:${u.id}` ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
                       <span>{dict.users.reactivate}</span>
                     </button>
                   )}
@@ -257,7 +292,11 @@ export function UserManagementView({
                     onClick={() => setDeleteTarget(u)}
                     className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[#e6eaf2] bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
                   >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    {busyAction === `delete:${u.id}` ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-rose-600" aria-hidden="true" />
+                    ) : (
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
                     <span>{dict.common.delete}</span>
                   </button>
                 </div>

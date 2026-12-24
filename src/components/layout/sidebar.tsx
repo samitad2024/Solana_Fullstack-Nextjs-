@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
+import { Suspense, use, useEffect } from 'react';
+import { useFormStatus } from 'react-dom';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {
@@ -10,6 +11,7 @@ import {
   Globe,
   History,
   LayoutGrid,
+  Loader2,
   Lock,
   LogOut,
   Settings,
@@ -21,12 +23,14 @@ import {
 import type { User } from '@/domain/entities';
 import { useI18n } from '@/components/i18n/i18n-provider';
 import { LanguageSwitcher } from '@/components/i18n/language-switcher';
+import { LinkPendingIcon } from '@/components/ui/link-pending-indicator';
 import { translateRole } from '@/lib/i18n/helpers';
 import { logoutAction } from '@/server/actions/auth-actions';
 
 interface SidebarProps {
   user: User;
-  pendingCount: number;
+  pendingCount?: number;
+  pendingCountPromise?: Promise<number>;
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }
@@ -36,8 +40,48 @@ interface NavItem {
   href: string;
   icon: typeof LayoutGrid;
   superAdminOnly?: boolean;
-  badge?: number;
+  showPendingBadge?: boolean;
   match: (pathname: string, statusParam: string | null) => boolean;
+}
+
+function PendingBadgeValue({ count, active }: { count: number; active: boolean }) {
+  if (count <= 0) return null;
+  return (
+    <span
+      className={`inline-flex min-w-[22px] items-center justify-center rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none ${
+        active ? 'bg-white text-[#4e37ec]' : 'bg-amber-400 text-slate-950'
+      }`}
+    >
+      {count}
+    </span>
+  );
+}
+
+function AsyncPendingBadge({ promise, active }: { promise: Promise<number>; active: boolean }) {
+  const count = use(promise);
+  return <PendingBadgeValue count={count} active={active} />;
+}
+
+function SignOutSubmitButton({ label }: { label: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      aria-label={label}
+      className="group flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[12.5px] font-medium text-slate-300/90 transition-colors hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-60"
+    >
+      {pending ? (
+        <Loader2 className="h-[15px] w-[15px] shrink-0 animate-spin text-rose-300" aria-hidden="true" />
+      ) : (
+        <LogOut
+          className="h-[15px] w-[15px] shrink-0 text-slate-400 transition-colors group-hover:text-rose-400"
+          aria-hidden="true"
+        />
+      )}
+      <span className="truncate">{label}</span>
+    </button>
+  );
 }
 
 function getInitials(fullName: string): string {
@@ -49,7 +93,13 @@ function getInitials(fullName: string): string {
   return `${Array.from(first)[0] ?? ''}${Array.from(last)[0] ?? ''}`.toUpperCase();
 }
 
-export function Sidebar({ user, pendingCount, mobileOpen, onCloseMobile }: SidebarProps) {
+export function Sidebar({
+  user,
+  pendingCount,
+  pendingCountPromise,
+  mobileOpen,
+  onCloseMobile,
+}: SidebarProps) {
   const { dict } = useI18n();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -90,7 +140,7 @@ export function Sidebar({ user, pendingCount, mobileOpen, onCloseMobile }: Sideb
       label: dict.nav.items.verificationQueue,
       href: '/verification',
       icon: CheckSquare,
-      ...(pendingCount > 0 ? { badge: pendingCount } : {}),
+      showPendingBadge: true,
       match: (p) => p.startsWith('/verification'),
     },
   ];
@@ -169,23 +219,24 @@ export function Sidebar({ user, pendingCount, mobileOpen, onCloseMobile }: Sideb
                   }`}
                 >
                   <span className="flex items-center gap-3">
-                    <Icon
-                      className={`h-[17px] w-[17px] shrink-0 transition-colors ${
-                        active ? 'text-white' : 'text-slate-400 group-hover:text-white'
-                      }`}
-                      aria-hidden="true"
-                    />
+                    <LinkPendingIcon spinnerClassName="h-[17px] w-[17px]">
+                      <Icon
+                        className={`h-[17px] w-[17px] shrink-0 transition-colors ${
+                          active ? 'text-white' : 'text-slate-400 group-hover:text-white'
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </LinkPendingIcon>
                     <span>{item.label}</span>
                   </span>
-                  {item.badge !== undefined && (
-                    <span
-                      className={`inline-flex min-w-[22px] items-center justify-center rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none ${
-                        active ? 'bg-white text-[#4e37ec]' : 'bg-amber-400 text-slate-950'
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
+                  {item.showPendingBadge &&
+                    (pendingCountPromise ? (
+                      <Suspense fallback={null}>
+                        <AsyncPendingBadge promise={pendingCountPromise} active={active} />
+                      </Suspense>
+                    ) : pendingCount !== undefined ? (
+                      <PendingBadgeValue count={pendingCount} active={active} />
+                    ) : null)}
                 </Link>
               </li>
             );
@@ -200,7 +251,9 @@ export function Sidebar({ user, pendingCount, mobileOpen, onCloseMobile }: Sideb
       <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-4">
         <Link href="/" onClick={onCloseMobile} className="flex items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#0f1528] shadow-sm">
-            <ShieldCheck className="h-[19px] w-[19px]" strokeWidth={2.2} aria-hidden="true" />
+            <LinkPendingIcon spinnerClassName="h-[18px] w-[18px] text-[#5138ee]">
+              <ShieldCheck className="h-[19px] w-[19px]" strokeWidth={2.2} aria-hidden="true" />
+            </LinkPendingIcon>
           </div>
           <div className="min-w-0">
             <p className="truncate text-[13px] font-bold leading-tight text-white">
@@ -277,27 +330,19 @@ export function Sidebar({ user, pendingCount, mobileOpen, onCloseMobile }: Sideb
                   : 'text-slate-300/90 hover:bg-white/[0.06] hover:text-white'
               }`}
             >
-              <Settings
-                className={`h-[15px] w-[15px] shrink-0 transition-colors ${
-                  settingsActive ? 'text-white' : 'text-slate-400 group-hover:text-white'
-                }`}
-                aria-hidden="true"
-              />
+              <LinkPendingIcon spinnerClassName="h-[15px] w-[15px]">
+                <Settings
+                  className={`h-[15px] w-[15px] shrink-0 transition-colors ${
+                    settingsActive ? 'text-white' : 'text-slate-400 group-hover:text-white'
+                  }`}
+                  aria-hidden="true"
+                />
+              </LinkPendingIcon>
               <span className="truncate">{dict.nav.accountSettings}</span>
             </Link>
 
             <form action={logoutAction}>
-              <button
-                type="submit"
-                aria-label={dict.nav.signOut}
-                className="group flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[12.5px] font-medium text-slate-300/90 transition-colors hover:bg-rose-500/10 hover:text-rose-300"
-              >
-                <LogOut
-                  className="h-[15px] w-[15px] shrink-0 text-slate-400 transition-colors group-hover:text-rose-400"
-                  aria-hidden="true"
-                />
-                <span className="truncate">{dict.nav.signOut}</span>
-              </button>
+              <SignOutSubmitButton label={dict.nav.signOut} />
             </form>
           </div>
         </div>

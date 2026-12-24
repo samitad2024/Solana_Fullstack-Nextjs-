@@ -1,12 +1,12 @@
+import { Suspense } from 'react';
 import { io } from 'next/cache';
 import { studentFiltersSchema } from '@/application/schemas';
 import { StudentTable } from '@/components/students/student-table';
+import { StudentsSkeleton } from '@/components/ui/skeletons';
 import { createContainer } from '@/infrastructure/container';
 import { todayInAddis } from '@/lib/format/date';
 
-export const instant = false;
-
-export default async function StudentsPage({
+async function StudentsContent({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -28,16 +28,19 @@ export default async function StudentsPage({
 
   const container = createContainer();
   const [paged, provisionalCode] = await Promise.all([
-    container.getStudents.execute({
-      ...(parsed.q ? { search: parsed.q } : {}),
-      ...(parsed.status ? { status: parsed.status } : {}),
-      ...(parsed.category ? { category: parsed.category } : {}),
-      ...(parsed.verificationStatus ? { verificationStatus: parsed.verificationStatus } : {}),
-      ...(parsed.financialStatus ? { financialStatus: parsed.financialStatus } : {}),
-      ...(parsed.sort ? { sort: parsed.sort } : {}),
-      page: parsed.page,
-      pageSize: parsed.pageSize,
-    }),
+    container.getStudents.execute(
+      {
+        ...(parsed.q ? { search: parsed.q } : {}),
+        ...(parsed.status ? { status: parsed.status } : {}),
+        ...(parsed.category ? { category: parsed.category } : {}),
+        ...(parsed.verificationStatus ? { verificationStatus: parsed.verificationStatus } : {}),
+        ...(parsed.financialStatus ? { financialStatus: parsed.financialStatus } : {}),
+        ...(parsed.sort ? { sort: parsed.sort } : {}),
+        page: parsed.page,
+        pageSize: parsed.pageSize,
+      },
+      { includePayments: false },
+    ),
     container.getStudents.getNextStudentCode(),
   ]);
 
@@ -52,5 +55,17 @@ export default async function StudentsPage({
       todayDate={todayInAddis()}
       openRegisterInitially={getStr('register') === '1'}
     />
+  );
+}
+
+export default function StudentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return (
+    <Suspense fallback={<StudentsSkeleton />}>
+      <StudentsContent searchParams={searchParams} />
+    </Suspense>
   );
 }

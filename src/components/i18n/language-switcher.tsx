@@ -1,6 +1,6 @@
 'use client';
 
-import { Globe } from 'lucide-react';
+import { Globe, Loader2 } from 'lucide-react';
 import { useI18n } from './i18n-provider';
 
 export function LanguageSwitcher({
@@ -28,12 +28,18 @@ export function LanguageSwitcher({
         isDark ? 'border-white/[0.09] bg-white/[0.05]' : 'border-[#e6eaf2] bg-[#f4f6fb]'
       } ${className}`}
     >
-      {showIcon && (
-        <Globe
-          className="ml-1.5 mr-0.5 hidden h-3.5 w-3.5 shrink-0 text-slate-400 sm:block"
-          aria-hidden="true"
-        />
-      )}
+      {showIcon &&
+        (isSwitching ? (
+          <Loader2
+            className="ml-1.5 mr-0.5 hidden h-3.5 w-3.5 shrink-0 animate-spin text-[#5138ee] sm:block"
+            aria-hidden="true"
+          />
+        ) : (
+          <Globe
+            className="ml-1.5 mr-0.5 hidden h-3.5 w-3.5 shrink-0 text-slate-400 sm:block"
+            aria-hidden="true"
+          />
+        ))}
       <button
         type="button"
         disabled={isSwitching}

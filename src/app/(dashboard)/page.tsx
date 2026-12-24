@@ -1,19 +1,18 @@
+import { Suspense } from 'react';
 import { analyticsRangeSchema } from '@/application/schemas';
 import { OperationsDashboard } from '@/components/dashboard/operations-dashboard';
+import { DashboardSkeleton } from '@/components/ui/skeletons';
 import { createContainer } from '@/infrastructure/container';
 import { getSession } from '@/server/auth/get-session';
 
-export const instant = false;
-
-export default async function DashboardPage({
+async function DashboardContent({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const session = await getSession();
+  const [session, sp] = await Promise.all([getSession(), searchParams]);
   if (!session) return null;
 
-  const sp = await searchParams;
   const rawRange = typeof sp['range'] === 'string' ? sp['range'] : undefined;
   const parsedRange = analyticsRangeSchema.safeParse(rawRange);
   const initialRange = parsedRange.success ? parsedRange.data : '6m';
@@ -26,4 +25,16 @@ export default async function DashboardPage({
   });
 
   return <OperationsDashboard initialData={initialAnalytics} canViewFinancial={isSuperAdmin} />;
+}
+
+export default function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return (
+    <Suspense fallback={<DashboardSkeleton />}>
+      <DashboardContent searchParams={searchParams} />
+    </Suspense>
+  );
 }

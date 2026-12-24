@@ -1,12 +1,12 @@
+import { Suspense } from 'react';
 import { RestrictedPanel } from '@/components/layout/restricted-panel';
+import { UsersSettingsSkeleton } from '@/components/ui/skeletons';
 import { UserManagementView } from '@/components/users/user-management-view';
 import { env } from '@/env';
 import { createContainer } from '@/infrastructure/container';
 import { getSession } from '@/server/auth/get-session';
 
-export const instant = false;
-
-export default async function UsersSettingsPage() {
+async function UsersSettingsContent() {
   const session = await getSession();
   if (!session) return null;
   if (session.user.role !== 'SUPER_ADMIN') {
@@ -25,3 +25,10 @@ export default async function UsersSettingsPage() {
   );
 }
 
+export default function UsersSettingsPage() {
+  return (
+    <Suspense fallback={<UsersSettingsSkeleton />}>
+      <UsersSettingsContent />
+    </Suspense>
+  );
+}

@@ -1,15 +1,15 @@
+import { Suspense } from 'react';
 import { Prisma } from '@/generated/prisma/client';
 import { financialReportFiltersSchema } from '@/application/schemas';
 import { RestrictedPanel } from '@/components/layout/restricted-panel';
 import { FinancialReportView } from '@/components/reports/financial-report-view';
+import { FinancialReportSkeleton } from '@/components/ui/skeletons';
 import type { FinancialReportScope } from '@/domain/ports';
 import { createContainer } from '@/infrastructure/container';
 import { prisma } from '@/infrastructure/prisma/client';
 import { todayInAddis } from '@/lib/format/date';
 import { Money } from '@/lib/format/money';
 import { getSession } from '@/server/auth/get-session';
-
-export const instant = false;
 
 interface BreakdownRow {
   current: string;
@@ -19,18 +19,17 @@ interface BreakdownRow {
   grandTotal: string;
 }
 
-export default async function FinancialReportsPage({
+async function FinancialReportsContent({
   searchParams,
 }: {
   searchParams: Promise<{ from?: string; to?: string; scope?: string }>;
 }) {
-  const session = await getSession();
+  const [session, sp] = await Promise.all([getSession(), searchParams]);
   if (!session) return null;
   if (session.user.role !== 'SUPER_ADMIN') {
     return <RestrictedPanel capability="EXPORT_FINANCIAL_REPORT" />;
   }
 
-  const sp = await searchParams;
   const parsed = financialReportFiltersSchema.safeParse({
     ...(sp.from ? { from: sp.from } : {}),
     ...(sp.to ? { to: sp.to } : {}),
@@ -122,5 +121,17 @@ export default async function FinancialReportsPage({
       generatedBy={session.user.fullName}
       filterError={filterError}
     />
+  );
+}
+
+export default function FinancialReportsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string; to?: string; scope?: string }>;
+}) {
+  return (
+    <Suspense fallback={<FinancialReportSkeleton />}>
+      <FinancialReportsContent searchParams={searchParams} />
+    </Suspense>
   );
 }

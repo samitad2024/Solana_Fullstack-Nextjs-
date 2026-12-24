@@ -30,6 +30,10 @@ export class GetPaymentsUseCase {
       ...(actor && actor.role === 'SUB_ADMIN' ? { recordedBy: actor.id } : {}),
     };
 
+    if (this.paymentRepo.findAllForReport) {
+      return this.paymentRepo.findAllForReport(scopedBase);
+    }
+
     const all: Payment[] = [];
     let page = 1;
     let totalPages = 1;

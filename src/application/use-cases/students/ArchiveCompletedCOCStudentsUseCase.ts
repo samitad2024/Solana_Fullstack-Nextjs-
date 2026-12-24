@@ -1,6 +1,6 @@
 import 'server-only';
 import type { User } from '@/domain/entities';
-import { enrichStudentWithLedger } from '@/domain/entities';
+import { enrichStudentWithLedger, enrichStudentWithTotals } from '@/domain/entities';
 import { InvalidStateError, NotFoundError, ValidationError } from '@/domain/errors/DomainError';
 import { assertSuperAdmin } from '@/domain/policies/AccessPolicy';
 import type { ITransactionManager } from '@/domain/ports';
@@ -51,9 +51,21 @@ export class ArchiveCompletedCOCStudentsUseCase {
         remainingBalance: string;
         pendingPaidAmount: string;
       }> = [];
+      const targetIds = targetStudents.map((s) => s.id);
+      const ledgerSummaries = ctx.paymentRepo.getLedgerSummariesByStudentIds
+        ? await ctx.paymentRepo.getLedgerSummariesByStudentIds(targetIds)
+        : null;
+
       for (const s of targetStudents) {
-        const payments = await ctx.paymentRepo.findByStudentId(s.id);
-        const ledger = enrichStudentWithLedger(s, payments);
+        const ledger = ledgerSummaries
+          ? enrichStudentWithTotals(
+              s,
+              ledgerSummaries.get(s.id) ?? {
+                verifiedPaidAmount: Money.zero(),
+                pendingPaidAmount: Money.zero(),
+              },
+            )
+          : enrichStudentWithLedger(s, await ctx.paymentRepo.findByStudentId(s.id));
         const hasOutstanding = Money.gt(ledger.remainingBalance, Money.zero());
         const hasPending = Money.gt(ledger.pendingPaidAmount, Money.zero());
         if (hasOutstanding || hasPending) {

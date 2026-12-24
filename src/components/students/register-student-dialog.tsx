@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { Loader2, UserPlus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useI18n } from '@/components/i18n/i18n-provider';
@@ -40,7 +39,6 @@ export function RegisterStudentDialog({
   onClose,
 }: RegisterStudentDialogProps) {
   const { dict, fmt } = useI18n();
-  const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [isPending, startTransition] = useTransition();
   const [step, setStep] = useState<1 | 2>(1);
@@ -116,7 +114,6 @@ export function RegisterStudentDialog({
         }),
       );
       handleClose();
-      router.refresh();
     });
   }
 

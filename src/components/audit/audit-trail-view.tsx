@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronDown, ChevronRight, Download, History } from 'lucide-react';
+import { ChevronDown, ChevronRight, Download, History, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AuditLog } from '@/domain/entities';
 import { useI18n } from '@/components/i18n/i18n-provider';
@@ -24,32 +24,39 @@ export function AuditTrailView({
 }) {
   const { dict, fmt } = useI18n();
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [isExporting, setIsExporting] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   async function handleExportCsv() {
-    const auditRes = await logExportAction('AUDIT', {
-      page,
-      rowCount: logs.length,
-    });
-    if (!auditRes.ok) {
-      toast.error(translateErrorMessage(dict, auditRes.error));
-      return;
-    }
+    setIsExporting(true);
+    try {
+      const auditRes = await logExportAction('AUDIT', {
+        page,
+        rowCount: logs.length,
+      });
+      if (!auditRes.ok) {
+        toast.error(translateErrorMessage(dict, auditRes.error));
+        return;
+      }
 
-    downloadCsvFile(
-      `audit-logs-${new Date().toISOString().slice(0, 10)}.csv`,
-      [...dict.audit.csvHeaders],
-      logs.map((l) => [
-        l.createdAt,
-        l.actorName ?? dict.common.system,
-        l.actionType,
-        l.entityAffected,
-        l.entityId,
-        l.ipAddress ?? '',
-        l.requestId ?? '',
-      ]),
-    );
-    toast.success(dict.audit.csvExported);
+      downloadCsvFile(
+        `audit-logs-${new Date().toISOString().slice(0, 10)}.csv`,
+        [...dict.audit.csvHeaders],
+        logs.map((l) => [
+          l.createdAt,
+          l.actorName ?? dict.common.system,
+          l.actionType,
+          l.entityAffected,
+          l.entityId,
+          l.ipAddress ?? '',
+          l.requestId ?? '',
+        ]),
+      );
+      toast.success(dict.audit.csvExported);
+    } finally {
+      setIsExporting(false);
+    }
   }
 
   return (
@@ -63,10 +70,15 @@ export function AuditTrailView({
         </div>
         <button
           type="button"
+          disabled={isExporting}
           onClick={handleExportCsv}
           className="btn-secondary h-10 self-start sm:self-auto"
         >
-          <Download className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+          {isExporting ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#5138ee]" aria-hidden="true" />
+          ) : (
+            <Download className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+          )}
           <span>{dict.common.exportCsv}</span>
         </button>
       </div>
@@ -78,7 +90,12 @@ export function AuditTrailView({
           description={dict.audit.emptyDescription}
         />
       ) : (
-        <div className="card-elevated overflow-hidden">
+        <div
+          className={`card-elevated overflow-hidden transition-opacity ${
+            isPending ? 'opacity-65' : 'opacity-100'
+          }`}
+          aria-busy={isPending}
+        >
           <div className="divide-y divide-[#eef2f6]">
             {logs.map((log) => {
               const expanded = expandedId === log.id;
@@ -136,22 +153,25 @@ export function AuditTrailView({
           </div>
 
           <div className="flex items-center justify-between border-t border-[#e6eaf2] bg-[#fafbfd] px-5 py-3 text-xs text-slate-500">
-            <span className="font-mono font-medium tabular-nums">
-              {fmt(dict.common.pageOf, { page, totalPages: Math.max(1, totalPages) })}
+            <span className="inline-flex items-center gap-2 font-mono font-medium tabular-nums">
+              {isPending && (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#5138ee]" aria-hidden="true" />
+              )}
+              <span>{fmt(dict.common.pageOf, { page, totalPages: Math.max(1, totalPages) })}</span>
             </span>
             <div className="flex gap-2">
               <button
                 type="button"
-                disabled={page <= 1}
-                onClick={() => router.replace(`/audit?page=${page - 1}`)}
+                disabled={page <= 1 || isPending}
+                onClick={() => startTransition(() => router.replace(`/audit?page=${page - 1}`))}
                 className="btn-secondary h-8 px-3 py-0"
               >
                 {dict.common.previous}
               </button>
               <button
                 type="button"
-                disabled={page >= totalPages}
-                onClick={() => router.replace(`/audit?page=${page + 1}`)}
+                disabled={page >= totalPages || isPending}
+                onClick={() => startTransition(() => router.replace(`/audit?page=${page + 1}`))}
                 className="btn-secondary h-8 px-3 py-0"
               >
                 {dict.common.next}

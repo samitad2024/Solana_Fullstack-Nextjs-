@@ -151,6 +151,10 @@ model Payment {
 
   @@index([verificationStatus], name: "idx_payments_verification")
   @@index([transactionNumber], name: "idx_payments_transaction_num")
+  @@index([studentId], name: "idx_payments_student_id")
+  @@index([paymentDate], name: "idx_payments_payment_date")
+  @@index([createdAt], name: "idx_payments_created_at")
+  @@index([recordedBy], name: "idx_payments_recorded_by")
   @@map("payments")
 }
 

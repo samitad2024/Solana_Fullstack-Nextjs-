@@ -1,15 +1,13 @@
+import { Suspense } from 'react';
 import { ChangePasswordForm } from '@/components/auth/change-password-form';
+import { AccountSettingsSkeleton } from '@/components/ui/skeletons';
 import { translateRole } from '@/lib/i18n/helpers';
 import { getDictionary } from '@/lib/i18n/server';
 import { getSession } from '@/server/auth/get-session';
 
-export const instant = false;
-
-export default async function AccountSettingsPage() {
-  const session = await getSession();
+async function AccountSettingsContent() {
+  const [session, { dict }] = await Promise.all([getSession(), getDictionary()]);
   if (!session) return null;
-
-  const { dict } = await getDictionary();
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
@@ -54,5 +52,13 @@ export default async function AccountSettingsPage() {
         <ChangePasswordForm username={session.user.username} forced={false} />
       </div>
     </div>
+  );
+}
+
+export default function AccountSettingsPage() {
+  return (
+    <Suspense fallback={<AccountSettingsSkeleton />}>
+      <AccountSettingsContent />
+    </Suspense>
   );
 }

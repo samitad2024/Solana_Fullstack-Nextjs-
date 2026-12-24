@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, Archive, ChevronDown, FileDown } from 'lucide-react';
+import { AlertTriangle, Archive, ChevronDown, FileDown, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Student } from '@/domain/entities';
 import { getStudentFullName } from '@/domain/entities';
@@ -34,6 +34,8 @@ export function COCRosterView({
   const { locale, dict, fmt } = useI18n();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [isFilterPending, startFilterTransition] = useTransition();
+  const [isExporting, setIsExporting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [archiveNote, setArchiveNote] = useState('');
@@ -71,33 +73,40 @@ export function COCRosterView({
     if (filterTo) sp.set('toDate', filterTo);
     if (filterCategory && filterCategory !== 'ALL') sp.set('category', filterCategory);
     const qs = sp.toString();
-    router.replace(qs ? `/reports/coc-roster?${qs}` : '/reports/coc-roster');
+    startFilterTransition(() => {
+      router.replace(qs ? `/reports/coc-roster?${qs}` : '/reports/coc-roster');
+    });
   }
 
   async function handleDownloadPdf() {
-    const auditRes = await logExportAction('COC_ROSTER', {
-      fromDate: fromDate || null,
-      toDate: toDate || null,
-      category: category || 'ALL',
-      candidateCount: candidates.length,
-    });
-    if (!auditRes.ok) {
-      toast.error(translateErrorMessage(dict, auditRes.error));
-      return;
-    }
+    setIsExporting(true);
+    try {
+      const auditRes = await logExportAction('COC_ROSTER', {
+        fromDate: fromDate || null,
+        toDate: toDate || null,
+        category: category || 'ALL',
+        candidateCount: candidates.length,
+      });
+      if (!auditRes.ok) {
+        toast.error(translateErrorMessage(dict, auditRes.error));
+        return;
+      }
 
-    await generateCOCRosterPdf({
-      organization: 'Solana Machinery Rentals and License Center',
-      reportTitle: 'Official Candidate Roster - COC Ready Evaluation',
-      generatedAt: new Date().toISOString(),
-      generatedBy,
-      filterDateRange:
-        fromDate || toDate ? `${fromDate || 'Start'} to ${toDate || 'Present'}` : 'All',
-      categoryFilter: category || 'ALL',
-      candidateCount: candidates.length,
-      candidates,
-    });
-    toast.success(dict.reports.cocRoster.pdfDownloaded);
+      await generateCOCRosterPdf({
+        organization: 'Solana Machinery Rentals and License Center',
+        reportTitle: 'Official Candidate Roster - COC Ready Evaluation',
+        generatedAt: new Date().toISOString(),
+        generatedBy,
+        filterDateRange:
+          fromDate || toDate ? `${fromDate || 'Start'} to ${toDate || 'Present'}` : 'All',
+        categoryFilter: category || 'ALL',
+        candidateCount: candidates.length,
+        candidates,
+      });
+      toast.success(dict.reports.cocRoster.pdfDownloaded);
+    } finally {
+      setIsExporting(false);
+    }
   }
 
   function handleConfirmArchive() {
@@ -120,7 +129,6 @@ export function COCRosterView({
       setArchiveNote('');
       setAcknowledgeBalance(false);
       setArchiveOpen(false);
-      router.refresh();
     });
   }
 
@@ -139,11 +147,16 @@ export function COCRosterView({
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
+            disabled={isExporting}
             onClick={handleDownloadPdf}
             title={locale === 'am' ? dict.common.pdfEnglishOnlyNote : undefined}
             className="btn-primary h-10"
           >
-            <FileDown className="h-4 w-4" aria-hidden="true" />
+            {isExporting ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <FileDown className="h-4 w-4" aria-hidden="true" />
+            )}
             <span>{dict.common.downloadPdf}</span>
           </button>
           <button
@@ -228,17 +241,21 @@ export function COCRosterView({
             />
           </div>
         </div>
-        <button type="submit" className="btn-primary h-9 px-4 text-xs">
-          {dict.common.apply}
+        <button type="submit" disabled={isFilterPending} className="btn-primary h-9 px-4 text-xs">
+          {isFilterPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+          <span>{dict.common.apply}</span>
         </button>
         {(fromDate || toDate || (category && category !== 'ALL')) && (
           <button
             type="button"
+            disabled={isFilterPending}
             onClick={() => {
               setFilterFrom('');
               setFilterTo('');
               setFilterCategory('ALL');
-              router.replace('/reports/coc-roster');
+              startFilterTransition(() => {
+                router.replace('/reports/coc-roster');
+              });
             }}
             className="btn-secondary h-9"
           >
@@ -247,7 +264,12 @@ export function COCRosterView({
         )}
       </form>
 
-      <div className="card-elevated overflow-hidden">
+      <div
+        className={`card-elevated overflow-hidden transition-opacity ${
+          isFilterPending ? 'opacity-65' : 'opacity-100'
+        }`}
+        aria-busy={isFilterPending}
+      >
         <div className="overflow-x-auto">
           <table className="w-full text-left text-[12.5px]">
             <thead className="table-head">

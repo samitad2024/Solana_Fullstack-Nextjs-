@@ -1,23 +1,22 @@
+import { Suspense } from 'react';
 import { cocReportFiltersSchema } from '@/application/schemas';
 import { RestrictedPanel } from '@/components/layout/restricted-panel';
 import { COCRosterView } from '@/components/reports/coc-roster-view';
+import { COCRosterSkeleton } from '@/components/ui/skeletons';
 import { createContainer } from '@/infrastructure/container';
 import { getSession } from '@/server/auth/get-session';
 
-export const instant = false;
-
-export default async function COCRosterPage({
+async function COCRosterContent({
   searchParams,
 }: {
   searchParams: Promise<{ fromDate?: string; toDate?: string; category?: string }>;
 }) {
-  const session = await getSession();
+  const [session, sp] = await Promise.all([getSession(), searchParams]);
   if (!session) return null;
   if (session.user.role !== 'SUPER_ADMIN') {
     return <RestrictedPanel capability="DOWNLOAD_COC_PDF_LIST" />;
   }
 
-  const sp = await searchParams;
   const parsed = cocReportFiltersSchema.safeParse({
     ...(sp.fromDate ? { fromDate: sp.fromDate } : {}),
     ...(sp.toDate ? { toDate: sp.toDate } : {}),
@@ -47,5 +46,17 @@ export default async function COCRosterPage({
       generatedBy={session.user.fullName}
       filterError={filterError}
     />
+  );
+}
+
+export default function COCRosterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ fromDate?: string; toDate?: string; category?: string }>;
+}) {
+  return (
+    <Suspense fallback={<COCRosterSkeleton />}>
+      <COCRosterContent searchParams={searchParams} />
+    </Suspense>
   );
 }

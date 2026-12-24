@@ -6,6 +6,7 @@ import type {
   UserRole,
   UserWithPasswordHash,
   Student,
+  StudentLedgerTotals,
   StudentStatus,
   Payment,
   PaymentCategory,
@@ -111,6 +112,7 @@ export interface StudentFilterQuery {
 
 export interface IStudentRepository {
   findAll(): Promise<Student[]>;
+  findAllByStatus?(status: StudentStatus, category?: string): Promise<Student[]>;
   findManyPaginated(query: StudentFilterQuery): Promise<PaginatedResult<Student>>;
   findByIdOrCode(idOrCode: string): Promise<Student | null>;
   findByIdsOrCodes(idsOrCodes: string[]): Promise<Student[]>;
@@ -155,9 +157,12 @@ export interface PaymentFilterQuery {
 
 export interface IPaymentRepository {
   findAll(): Promise<Payment[]>;
+  findAllForReport?(query: Omit<PaymentFilterQuery, 'page' | 'pageSize'>): Promise<Payment[]>;
   findManyPaginated(query: PaymentFilterQuery): Promise<PaginatedResult<Payment>>;
   findByIdOrCode(idOrCode: string): Promise<Payment | null>;
   findByStudentId(studentId: string): Promise<Payment[]>;
+  findByStudentIds?(studentIds: string[]): Promise<Payment[]>;
+  getLedgerSummariesByStudentIds?(studentIds: string[]): Promise<Map<string, StudentLedgerTotals>>;
   findByTransactionNumber(transactionNumber: string): Promise<Payment | null>;
   findPending(recordedBy?: string): Promise<Payment[]>;
   create(input: CreatePaymentInput): Promise<Payment>;

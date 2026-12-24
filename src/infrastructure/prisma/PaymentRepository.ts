@@ -4,7 +4,13 @@ import {
   type Payment as PrismaPayment,
   type PaymentProof as PrismaPaymentProof,
 } from '@/generated/prisma/client';
-import type { Payment, PaymentProof, StudentSnapshot, StudentStatus } from '@/domain/entities';
+import type {
+  Payment,
+  PaymentProof,
+  StudentLedgerTotals,
+  StudentSnapshot,
+  StudentStatus,
+} from '@/domain/entities';
 import type {
   CreatePaymentInput,
   IPaymentRepository,
@@ -100,6 +106,45 @@ const paymentInclude = {
   proofs: { orderBy: { uploadedAt: 'asc' as const } },
 };
 
+const reportPaymentInclude = {
+  recorder: { select: { fullName: true } },
+  verifier: { select: { fullName: true } },
+  student: { select: { status: true } },
+};
+
+function buildPaymentWhere(query: Omit<PaymentFilterQuery, 'page' | 'pageSize'>): Prisma.PaymentWhereInput {
+  const where: Prisma.PaymentWhereInput = {};
+
+  if (query.recordedBy) {
+    where.recordedBy = query.recordedBy;
+  }
+  if (query.verificationStatus && query.verificationStatus !== 'ALL') {
+    where.verificationStatus = query.verificationStatus;
+  }
+  if (query.method && query.method !== 'ALL') {
+    where.paymentMethod = query.method;
+  }
+  if (query.category && query.category !== 'ALL') {
+    where.paymentCategory = query.category;
+  }
+  if (query.studentId) {
+    where.studentId = query.studentId;
+  }
+  if (query.studentScope === 'current') {
+    where.student = { status: { in: ['ACTIVE', 'COC_READY'] } };
+  } else if (query.studentScope === 'archived') {
+    where.student = { status: 'ARCHIVED' };
+  }
+  if (query.from || query.to) {
+    where.paymentDate = {
+      ...(query.from ? { gte: new Date(`${query.from}T00:00:00Z`) } : {}),
+      ...(query.to ? { lte: new Date(`${query.to}T23:59:59Z`) } : {}),
+    };
+  }
+
+  return where;
+}
+
 export class PrismaPaymentRepository implements IPaymentRepository {
   constructor(private readonly db: PrismaClientOrTx = prisma) {}
 
@@ -111,39 +156,22 @@ export class PrismaPaymentRepository implements IPaymentRepository {
     return rows.map(mapPayment);
   }
 
+  async findAllForReport(query: Omit<PaymentFilterQuery, 'page' | 'pageSize'>): Promise<Payment[]> {
+    const where = buildPaymentWhere(query);
+    const rows = await this.db.payment.findMany({
+      where,
+      include: reportPaymentInclude,
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map(mapPayment);
+  }
+
   async findManyPaginated(query: PaymentFilterQuery): Promise<PaginatedResult<Payment>> {
     const page = Math.max(1, query.page ?? 1);
     const pageSize = Math.min(100, Math.max(1, query.pageSize ?? 25));
     const skip = (page - 1) * pageSize;
 
-    const where: Prisma.PaymentWhereInput = {};
-
-    if (query.recordedBy) {
-      where.recordedBy = query.recordedBy;
-    }
-    if (query.verificationStatus && query.verificationStatus !== 'ALL') {
-      where.verificationStatus = query.verificationStatus;
-    }
-    if (query.method && query.method !== 'ALL') {
-      where.paymentMethod = query.method;
-    }
-    if (query.category && query.category !== 'ALL') {
-      where.paymentCategory = query.category;
-    }
-    if (query.studentId) {
-      where.studentId = query.studentId;
-    }
-    if (query.studentScope === 'current') {
-      where.student = { status: { in: ['ACTIVE', 'COC_READY'] } };
-    } else if (query.studentScope === 'archived') {
-      where.student = { status: 'ARCHIVED' };
-    }
-    if (query.from || query.to) {
-      where.paymentDate = {
-        ...(query.from ? { gte: new Date(`${query.from}T00:00:00Z`) } : {}),
-        ...(query.to ? { lte: new Date(`${query.to}T23:59:59Z`) } : {}),
-      };
-    }
+    const where = buildPaymentWhere(query);
 
     const [total, rows] = await Promise.all([
       this.db.payment.count({ where }),
@@ -183,6 +211,52 @@ export class PrismaPaymentRepository implements IPaymentRepository {
       orderBy: { createdAt: 'desc' },
     });
     return rows.map(mapPayment);
+  }
+
+  async findByStudentIds(studentIds: string[]): Promise<Payment[]> {
+    if (studentIds.length === 0) {
+      return [];
+    }
+    const rows = await this.db.payment.findMany({
+      where: { studentId: { in: studentIds } },
+      include: paymentInclude,
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map(mapPayment);
+  }
+
+  async getLedgerSummariesByStudentIds(
+    studentIds: string[],
+  ): Promise<Map<string, StudentLedgerTotals>> {
+    const summaries = new Map<string, StudentLedgerTotals>();
+    if (studentIds.length === 0) {
+      return summaries;
+    }
+
+    const grouped = await this.db.payment.groupBy({
+      by: ['studentId', 'verificationStatus'],
+      where: {
+        studentId: { in: studentIds },
+        verificationStatus: { in: ['VERIFIED', 'PENDING'] },
+      },
+      _sum: { paidAmount: true },
+    });
+
+    for (const row of grouped) {
+      if (!row.studentId) continue;
+      const existing = summaries.get(row.studentId) ?? {
+        verifiedPaidAmount: Money.zero(),
+        pendingPaidAmount: Money.zero(),
+      };
+      if (row.verificationStatus === 'VERIFIED') {
+        existing.verifiedPaidAmount = Money.fromPrisma(row._sum.paidAmount);
+      } else if (row.verificationStatus === 'PENDING') {
+        existing.pendingPaidAmount = Money.fromPrisma(row._sum.paidAmount);
+      }
+      summaries.set(row.studentId, existing);
+    }
+
+    return summaries;
   }
 
   async findByTransactionNumber(transactionNumber: string): Promise<Payment | null> {

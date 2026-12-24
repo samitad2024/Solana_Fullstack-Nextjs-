@@ -1,6 +1,6 @@
 import 'server-only';
 import { Prisma, type Student as PrismaStudent } from '@/generated/prisma/client';
-import type { Student } from '@/domain/entities';
+import type { Student, StudentStatus } from '@/domain/entities';
 import type {
   CreateStudentInput,
   IStudentRepository,
@@ -56,6 +56,22 @@ export class PrismaStudentRepository implements IStudentRepository {
 
   async findAll(): Promise<Student[]> {
     const rows = await this.db.student.findMany({
+      include: { creator: { select: { fullName: true } } },
+      orderBy: { registeredAt: 'desc' },
+    });
+    return rows.map(mapStudent);
+  }
+
+  async findAllByStatus(status: StudentStatus, category?: string): Promise<Student[]> {
+    const where: Prisma.StudentWhereInput = { status };
+    if (category && category.toUpperCase() !== 'ALL') {
+      where.machineryCategory = {
+        equals: category.trim(),
+        mode: 'insensitive',
+      };
+    }
+    const rows = await this.db.student.findMany({
+      where,
       include: { creator: { select: { fullName: true } } },
       orderBy: { registeredAt: 'desc' },
     });

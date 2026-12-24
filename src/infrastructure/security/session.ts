@@ -8,6 +8,18 @@ import { prisma, type PrismaClientOrTx } from '@/infrastructure/prisma/client';
 export interface ActiveSession {
   sessionId: string;
   user: User;
+  needsTouch?: boolean;
+}
+
+export async function touchSessionLastSeen(
+  sessionId: string,
+  now: Date = new Date(),
+  db: PrismaClientOrTx = prisma,
+): Promise<void> {
+  await db.session.update({
+    where: { id: sessionId },
+    data: { lastSeenAt: now },
+  });
 }
 
 export function generateSessionToken(): string {
@@ -49,6 +61,7 @@ export async function lookupActiveSession(
   token: string,
   now: Date = new Date(),
   db: PrismaClientOrTx = prisma,
+  options?: { deferTouch?: boolean },
 ): Promise<ActiveSession | null> {
   if (!token || token.length < 16) {
     return null;
@@ -74,11 +87,9 @@ export async function lookupActiveSession(
   }
 
   // Throttle lastSeenAt updates to at most once per minute per session (BE-6-39)
-  if (now.getTime() - row.lastSeenAt.getTime() >= 60_000) {
-    await db.session.update({
-      where: { id: row.id },
-      data: { lastSeenAt: now },
-    });
+  const needsTouch = now.getTime() - row.lastSeenAt.getTime() >= 60_000;
+  if (needsTouch && !options?.deferTouch) {
+    await touchSessionLastSeen(row.id, now, db);
   }
 
   const publicUser = toPublicUser({
@@ -101,6 +112,7 @@ export async function lookupActiveSession(
   return {
     sessionId: row.id,
     user: publicUser,
+    ...(options?.deferTouch && needsTouch ? { needsTouch: true } : {}),
   };
 }
 

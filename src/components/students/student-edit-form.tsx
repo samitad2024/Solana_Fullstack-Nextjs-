@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { Loader2, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Student } from '@/domain/entities';
@@ -11,7 +10,6 @@ import { updateStudentDetailsAction } from '@/server/actions/student-actions';
 
 export function StudentEditForm({ student }: { student: Student }) {
   const { dict } = useI18n();
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({
@@ -42,7 +40,6 @@ export function StudentEditForm({ student }: { student: Student }) {
         return;
       }
       toast.success(dict.students.editForm.updatedToast);
-      router.refresh();
     });
   }
 

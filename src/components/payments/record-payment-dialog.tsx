@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Student } from '@/domain/entities';
@@ -25,7 +24,6 @@ export function RecordPaymentDialog({
   onClose,
 }: RecordPaymentDialogProps) {
   const { dict, fmt } = useI18n();
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [amount, setAmount] = useState('');
@@ -78,7 +76,6 @@ export function RecordPaymentDialog({
         }),
       );
       onClose();
-      router.refresh();
     });
   }
 

@@ -9,10 +9,12 @@ import { Sidebar } from './sidebar';
 export function DashboardShell({
   user,
   pendingCount,
+  pendingCountPromise,
   children,
 }: {
   user: User;
-  pendingCount: number;
+  pendingCount?: number;
+  pendingCountPromise?: Promise<number>;
   children: React.ReactNode;
 }) {
   const { dict } = useI18n();
@@ -32,7 +34,8 @@ export function DashboardShell({
       >
         <Sidebar
           user={user}
-          pendingCount={pendingCount}
+          {...(pendingCount !== undefined ? { pendingCount } : {})}
+          {...(pendingCountPromise !== undefined ? { pendingCountPromise } : {})}
           mobileOpen={mobileOpen}
           onCloseMobile={() => setMobileOpen(false)}
         />

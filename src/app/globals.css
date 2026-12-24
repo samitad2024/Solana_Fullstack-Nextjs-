@@ -294,6 +294,27 @@
   }
 }
 
+@keyframes linkPendingFadeIn {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes linkPendingFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+.link-pending-icon-exit {
+  animation: linkPendingFadeOut 120ms ease 80ms forwards;
+}
+
+.link-pending-spinner-enter {
+  opacity: 0;
+  animation: linkPendingFadeIn 120ms ease 80ms forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

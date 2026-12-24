@@ -3,13 +3,14 @@
 import { useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ChevronDown, Search, UserPlus, Users, Wallet } from 'lucide-react';
+import { ChevronDown, Loader2, Search, UserPlus, Users, Wallet } from 'lucide-react';
 import type { Student } from '@/domain/entities';
 import { getStudentFullName } from '@/domain/entities';
 import { useI18n } from '@/components/i18n/i18n-provider';
 import { formatETB, Money } from '@/lib/format/money';
 import { translateMachinery, translateStatus } from '@/lib/i18n/helpers';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LinkPendingSpinner } from '@/components/ui/link-pending-indicator';
 import { StatusPill } from '@/components/ui/status-pill';
 import { RecordPaymentDialog } from '@/components/payments/record-payment-dialog';
 import { RegisterStudentDialog } from './register-student-dialog';
@@ -67,7 +68,7 @@ export function StudentTable({
   const { dict, fmt } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [, startTransition] = useTransition();
+  const [isPending, startTransition] = useTransition();
 
   const [query, setQuery] = useState(searchParams.get('q') ?? '');
   const [registerOpen, setRegisterOpen] = useState(openRegisterInitially);
@@ -131,10 +132,17 @@ export function StudentTable({
 
       <div className="card-elevated flex flex-wrap items-center gap-2.5 p-3.5">
         <div className="relative min-w-[230px] flex-1">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-            aria-hidden="true"
-          />
+          {isPending ? (
+            <Loader2
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#5138ee]"
+              aria-hidden="true"
+            />
+          ) : (
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+            />
+          )}
           <input
             type="search"
             value={query}
@@ -211,7 +219,9 @@ export function StudentTable({
               type="button"
               onClick={() => {
                 setQuery('');
-                router.replace('/students');
+                startTransition(() => {
+                  router.replace('/students');
+                });
               }}
               className="btn-secondary"
             >
@@ -220,7 +230,12 @@ export function StudentTable({
           }
         />
       ) : (
-        <div className="card-elevated overflow-hidden">
+        <div
+          className={`card-elevated overflow-hidden transition-opacity ${
+            isPending ? 'opacity-65' : 'opacity-100'
+          }`}
+          aria-busy={isPending}
+        >
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-[12.5px]">
               <thead className="table-head">
@@ -265,9 +280,10 @@ export function StudentTable({
                     <td className="px-5 py-3.5">
                       <Link
                         href={`/students/${s.id}`}
-                        className="font-semibold text-[#0f1528] transition hover:text-[#5138ee] hover:underline"
+                        className="inline-flex items-center gap-1.5 font-semibold text-[#0f1528] transition hover:text-[#5138ee] hover:underline"
                       >
-                        {getStudentFullName(s)}
+                        <span>{getStudentFullName(s)}</span>
+                        <LinkPendingSpinner className="h-3.5 w-3.5 text-[#5138ee]" />
                       </Link>
                       <p className="mt-0.5 font-mono text-[11px] text-slate-400">{s.phone}</p>
                     </td>
@@ -321,9 +337,10 @@ export function StudentTable({
                   <div className="min-w-0">
                     <Link
                       href={`/students/${s.id}`}
-                      className="text-sm font-semibold text-[#0f1528] hover:text-[#5138ee]"
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0f1528] hover:text-[#5138ee]"
                     >
-                      {getStudentFullName(s)}
+                      <span>{getStudentFullName(s)}</span>
+                      <LinkPendingSpinner className="h-3.5 w-3.5 text-[#5138ee]" />
                     </Link>
                     <p className="mt-0.5 font-mono text-[11px] text-slate-400">
                       {s.studentId} · {translateMachinery(dict, s.machineryCategory)}

@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { ArrowLeft, Award, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Student, UserRole } from '@/domain/entities';
@@ -13,11 +12,11 @@ import { formatETB, Money } from '@/lib/format/money';
 import { translateErrorMessage, translateMachinery, translateStatus } from '@/lib/i18n/helpers';
 import { updateStudentStatusAction } from '@/server/actions/student-actions';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { LinkPendingIcon } from '@/components/ui/link-pending-indicator';
 import { StatusPill } from '@/components/ui/status-pill';
 
 export function StudentHeader({ student, role }: { student: Student; role: UserRole }) {
   const { dict, fmt } = useI18n();
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -44,7 +43,6 @@ export function StudentHeader({ student, role }: { student: Student; role: UserR
         }),
       );
       setConfirmOpen(false);
-      router.refresh();
     });
   }
 
@@ -56,7 +54,9 @@ export function StudentHeader({ student, role }: { student: Student; role: UserR
             href="/students"
             className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-[#0f1528]"
           >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <LinkPendingIcon spinnerClassName="h-3.5 w-3.5">
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            </LinkPendingIcon>
             <span>{dict.students.header.backToRoster}</span>
           </Link>
           <div className="mt-2.5 flex flex-wrap items-center gap-3">

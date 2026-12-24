@@ -70,38 +70,39 @@ export class GetDashboardAnalyticsUseCase {
     const minYearInDb = range === 'yearly' ? await this.findEarliestDataYear(now) : undefined;
     const buckets = buildAnalyticsBuckets(range, now, minYearInDb);
     const comparison = buildComparisonWindow(range, buckets, now);
-    const bucketsJson = JSON.stringify(
-      buckets.map((b) => ({
+    const peopleBucketsWithBaseline = [
+      ...buckets.map((b) => ({
         key: b.key,
         bucketStart: b.bucketStart,
         bucketEnd: b.bucketEnd,
         startDate: b.startDate,
         endDate: b.endDate,
       })),
-    );
-    const baselineJson = JSON.stringify([
       {
-        key: 'baseline',
+        key: '__baseline__',
         bucketStart: comparison.baselineEnd,
         bucketEnd: comparison.baselineEnd,
         startDate: comparison.prevFlowStartDate,
         endDate: comparison.prevFlowEndDate,
       },
-    ]);
+    ];
+    const bucketsJson = JSON.stringify(peopleBucketsWithBaseline.slice(0, buckets.length));
+    const peopleWithBaselineJson = JSON.stringify(peopleBucketsWithBaseline);
 
     const [
-      peopleRows,
-      peopleBaselineRows,
+      peopleWithBaselineRows,
       peopleLive,
       financialRows,
       financialSummaryRows,
     ] = await Promise.all([
-      this.queryPeopleSeries(bucketsJson),
-      this.queryPeopleSeries(baselineJson),
+      this.queryPeopleSeries(peopleWithBaselineJson),
       this.queryPeopleLiveSnapshot(includeFinancial),
       includeFinancial ? this.queryFinancialSeries(bucketsJson) : Promise.resolve(null),
       includeFinancial ? this.queryFinancialSummary(comparison) : Promise.resolve(null),
     ]);
+
+    const peopleBaseline = peopleWithBaselineRows.find((r) => r.key === '__baseline__');
+    const peopleRows = peopleWithBaselineRows.filter((r) => r.key !== '__baseline__');
 
     const people = this.mergePeopleRows(buckets, peopleRows);
     const financial = financialRows ? this.mergeFinancialRows(buckets, financialRows) : null;
@@ -109,7 +110,7 @@ export class GetDashboardAnalyticsUseCase {
       comparison,
       includeFinancial,
       peopleLive,
-      peopleBaseline: peopleBaselineRows[0],
+      peopleBaseline,
       financialSummary: financialSummaryRows?.[0],
     });
 
@@ -288,24 +289,26 @@ export class GetDashboardAnalyticsUseCase {
   }
 
   private async queryPeopleLiveSnapshot(includeFinancial: boolean): Promise<PeopleLiveRow> {
-    const [totalTrainees, activeRoster, cocReady, pendingAgg] = await Promise.all([
-      this.db.student.count({ where: { status: { not: 'ARCHIVED' } } }),
-      this.db.student.count({ where: { status: 'ACTIVE' } }),
-      this.db.student.count({ where: { status: 'COC_READY' } }),
-      this.db.payment.aggregate({
-        where: { verificationStatus: 'PENDING' },
-        _count: { _all: true },
-        ...(includeFinancial ? { _sum: { paidAmount: true } } : {}),
-      }),
-    ]);
-
+    const rows = await this.db.$queryRaw<PeopleLiveRow[]>`
+      SELECT
+        (SELECT COUNT(*)::int FROM students WHERE status <> 'ARCHIVED') AS "totalTrainees",
+        (SELECT COUNT(*)::int FROM students WHERE status = 'ACTIVE') AS "activeRoster",
+        (SELECT COUNT(*)::int FROM students WHERE status = 'COC_READY') AS "cocReady",
+        (SELECT COUNT(*)::int FROM payments WHERE verification_status = 'PENDING') AS "pendingApprovals",
+        CASE
+          WHEN ${includeFinancial}::boolean
+          THEN (SELECT COALESCE(SUM(paid_amount), 0)::text FROM payments WHERE verification_status = 'PENDING')
+          ELSE '0.00'
+        END AS "pendingApprovalsAmount"
+    `;
+    const row = rows[0];
     return {
-      totalTrainees,
-      activeRoster,
-      cocReady,
-      pendingApprovals: pendingAgg._count._all,
+      totalTrainees: Number(row?.totalTrainees ?? 0),
+      activeRoster: Number(row?.activeRoster ?? 0),
+      cocReady: Number(row?.cocReady ?? 0),
+      pendingApprovals: Number(row?.pendingApprovals ?? 0),
       pendingApprovalsAmount: includeFinancial
-        ? Money.fromPrisma(pendingAgg._sum?.paidAmount)
+        ? Money.fromPrisma(row?.pendingApprovalsAmount)
         : '0.00',
     };
   }

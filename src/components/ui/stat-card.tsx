@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowDownRight, ArrowUpRight, Minus, type LucideIcon } from 'lucide-react';
 import type { MetricTrend } from '@/domain/entities';
 import { useI18n } from '@/components/i18n/i18n-provider';
+import { LinkPendingSpinner } from '@/components/ui/link-pending-indicator';
 import { translateTrendLabel, translateTrendTitle } from '@/lib/i18n/helpers';
 
 function buildSparklinePaths(values: number[], width: number, height: number): {
@@ -239,9 +240,12 @@ export function StatCard({
     return (
       <Link
         href={href}
-        className="block h-full rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5138ee] focus-visible:ring-offset-2"
+        className="relative block h-full rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5138ee] focus-visible:ring-offset-2"
       >
         {cardInner}
+        <span className="pointer-events-none absolute right-3.5 top-3.5">
+          <LinkPendingSpinner className="h-3.5 w-3.5 text-[#5138ee]" />
+        </span>
       </Link>
     );
   }

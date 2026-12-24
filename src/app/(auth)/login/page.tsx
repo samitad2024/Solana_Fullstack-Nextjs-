@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { redirect } from 'next/navigation';
 import { LoginForm } from '@/components/auth/login-form';
@@ -5,19 +6,20 @@ import { LanguageSwitcher } from '@/components/i18n/language-switcher';
 import { getDictionary } from '@/lib/i18n/server';
 import { getSession } from '@/server/auth/get-session';
 
-export const instant = false;
-
 interface LoginPageProps {
   searchParams: Promise<{ next?: string; reason?: string }>;
 }
 
-export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const session = await getSession();
+async function LoginContent({ searchParams }: LoginPageProps) {
+  const [session, { dict }, params] = await Promise.all([
+    getSession(),
+    getDictionary(),
+    searchParams,
+  ]);
   if (session) {
     redirect(session.user.mustChangePassword ? '/change-password' : '/');
   }
 
-  const [{ dict }, params] = await Promise.all([getDictionary(), searchParams]);
   const nextPath = params.next && params.next.startsWith('/') ? params.next : '/';
   const sessionEnded = params.reason === 'session_ended';
 
@@ -49,5 +51,22 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         </p>
       </div>
     </main>
+  );
+}
+
+export default function LoginPage({ searchParams }: LoginPageProps) {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center bg-[#f4f6fb]">
+          <div
+            aria-label="Loading"
+            className="h-7 w-7 animate-spin rounded-full border-2 border-[#e6eaf2] border-t-[#5138ee]"
+          />
+        </main>
+      }
+    >
+      <LoginContent searchParams={searchParams} />
+    </Suspense>
   );
 }

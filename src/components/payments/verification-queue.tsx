@@ -16,6 +16,7 @@ import {
 import { rejectPaymentAction, verifyPaymentAction } from '@/server/actions/payment-actions';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LinkPendingSpinner } from '@/components/ui/link-pending-indicator';
 import { StatusPill } from '@/components/ui/status-pill';
 import { PaymentDetailDialog } from './payment-detail-dialog';
 import { ProofPreviewDialog } from './proof-preview-dialog';
@@ -80,7 +81,6 @@ export function VerificationQueue({
           code: target.studentCode ?? dict.common.trainee,
         }),
       );
-      router.refresh();
     });
   }
 
@@ -109,7 +109,6 @@ export function VerificationQueue({
           reason: trimmed,
         }),
       );
-      router.refresh();
     });
   }
 
@@ -174,9 +173,10 @@ export function VerificationQueue({
                         {p.studentId ? (
                           <Link
                             href={`/students/${p.studentId}`}
-                            className="text-base font-bold text-[#0f1528] transition hover:text-[#5138ee] hover:underline"
+                            className="inline-flex items-center gap-1.5 text-base font-bold text-[#0f1528] transition hover:text-[#5138ee] hover:underline"
                           >
-                            {p.studentName ?? dict.common.trainee}
+                            <span>{p.studentName ?? dict.common.trainee}</span>
+                            <LinkPendingSpinner className="h-3.5 w-3.5 text-[#5138ee]" />
                           </Link>
                         ) : (
                           <span className="text-base font-bold text-[#0f1528]">

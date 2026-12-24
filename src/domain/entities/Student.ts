@@ -45,6 +45,38 @@ export interface Student {
   payments?: Payment[];
 }
 
+export interface StudentLedgerTotals {
+  verifiedPaidAmount: string;
+  pendingPaidAmount: string;
+}
+
+/**
+ * Pure domain calculation: derives authoritative remaining balance and overpayment
+ * state from pre-aggregated verified and pending payment totals.
+ */
+export function enrichStudentWithTotals(
+  student: Student,
+  totals: StudentLedgerTotals,
+  payments?: Payment[],
+): Student {
+  const verifiedPaid = totals.verifiedPaidAmount;
+  const pendingPaid = totals.pendingPaidAmount;
+  const rawDiff = Money.sub(student.totalFee, verifiedPaid);
+  const remainingBalance = Money.max(Money.zero(), rawDiff);
+  const isOverpaid = Money.gt(verifiedPaid, student.totalFee);
+  const overpaidAmount = isOverpaid ? Money.sub(verifiedPaid, student.totalFee) : Money.zero();
+
+  return {
+    ...student,
+    ...(payments !== undefined ? { payments: [...payments] } : {}),
+    verifiedPaidAmount: verifiedPaid,
+    pendingPaidAmount: pendingPaid,
+    remainingBalance,
+    isOverpaid,
+    overpaidAmount,
+  };
+}
+
 /**
  * Pure domain calculation: derives authoritative verified paid, pending paid,
  * remaining balance, and overpayment state from a student's payment ledger.
@@ -61,20 +93,11 @@ export function enrichStudentWithLedger(student: Student, payments: Payment[]): 
     }
   }
 
-  const rawDiff = Money.sub(student.totalFee, verifiedPaid);
-  const remainingBalance = Money.max(Money.zero(), rawDiff);
-  const isOverpaid = Money.gt(verifiedPaid, student.totalFee);
-  const overpaidAmount = isOverpaid ? Money.sub(verifiedPaid, student.totalFee) : Money.zero();
-
-  return {
-    ...student,
-    payments: [...payments],
-    verifiedPaidAmount: verifiedPaid,
-    pendingPaidAmount: pendingPaid,
-    remainingBalance,
-    isOverpaid,
-    overpaidAmount,
-  };
+  return enrichStudentWithTotals(
+    student,
+    { verifiedPaidAmount: verifiedPaid, pendingPaidAmount: pendingPaid },
+    payments,
+  );
 }
 
 export function getStudentFullName(

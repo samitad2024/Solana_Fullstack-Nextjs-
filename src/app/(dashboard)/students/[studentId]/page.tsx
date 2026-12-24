@@ -1,25 +1,24 @@
+import { Suspense } from 'react';
 import { io } from 'next/cache';
 import { notFound } from 'next/navigation';
 import { StudentEditForm } from '@/components/students/student-edit-form';
 import { StudentHeader } from '@/components/students/student-header';
 import { StudentLedgerSummary } from '@/components/students/student-ledger-summary';
 import { StudentPaymentHistory } from '@/components/students/student-payment-history';
+import { StudentDetailSkeleton } from '@/components/ui/skeletons';
 import { createContainer } from '@/infrastructure/container';
 import { todayInAddis } from '@/lib/format/date';
 import { getSession } from '@/server/auth/get-session';
 
-export const instant = false;
-
-export default async function StudentDetailPage({
+async function StudentDetailContent({
   params,
 }: {
   params: Promise<{ studentId: string }>;
 }) {
   await io();
-  const session = await getSession();
+  const [session, { studentId }] = await Promise.all([getSession(), params]);
   if (!session) return null;
 
-  const { studentId } = await params;
   const container = createContainer();
   const student = await container.getStudents.getById(studentId);
   if (!student) {
@@ -33,5 +32,17 @@ export default async function StudentDetailPage({
       <StudentEditForm student={student} />
       <StudentPaymentHistory student={student} todayDate={todayInAddis()} />
     </div>
+  );
+}
+
+export default function StudentDetailPage({
+  params,
+}: {
+  params: Promise<{ studentId: string }>;
+}) {
+  return (
+    <Suspense fallback={<StudentDetailSkeleton />}>
+      <StudentDetailContent params={params} />
+    </Suspense>
   );
 }

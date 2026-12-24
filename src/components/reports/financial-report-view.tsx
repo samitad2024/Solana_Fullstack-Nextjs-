@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Archive, CheckCircle2, Clock, Download, FileText, XCircle } from 'lucide-react';
+import { Archive, CheckCircle2, Clock, Download, FileText, Loader2, XCircle } from 'lucide-react';
 import { Pie, PieChart, Tooltip } from 'recharts';
 import { toast } from 'sonner';
 import type { Payment } from '@/domain/entities';
@@ -108,6 +108,8 @@ export function FinancialReportView({
 }: FinancialReportViewProps) {
   const { locale, dict, fmt } = useI18n();
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [exportingKind, setExportingKind] = useState<'csv' | 'pdf' | null>(null);
   const [fromDate, setFromDate] = useState(from);
   const [toDate, setToDate] = useState(to);
 
@@ -149,7 +151,9 @@ export function FinancialReportView({
     if (nextTo) sp.set('to', nextTo);
     if (nextScope !== 'all') sp.set('scope', nextScope);
     const qs = sp.toString();
-    router.replace(qs ? `/reports/financial?${qs}` : '/reports/financial');
+    startTransition(() => {
+      router.replace(qs ? `/reports/financial?${qs}` : '/reports/financial');
+    });
   }
 
   function applyPreset(preset: 'today' | 'last7Days' | 'thisMonth' | 'allTime') {
@@ -186,71 +190,81 @@ export function FinancialReportView({
   }
 
   async function handleCsvExport() {
-    const auditRes = await logExportAction('FINANCIAL', {
-      format: 'CSV',
-      from: from || null,
-      to: to || null,
-      scope,
-      rowCount: payments.length,
-    });
-    if (!auditRes.ok) {
-      toast.error(translateErrorMessage(dict, auditRes.error));
-      return;
-    }
+    setExportingKind('csv');
+    try {
+      const auditRes = await logExportAction('FINANCIAL', {
+        format: 'CSV',
+        from: from || null,
+        to: to || null,
+        scope,
+        rowCount: payments.length,
+      });
+      if (!auditRes.ok) {
+        toast.error(translateErrorMessage(dict, auditRes.error));
+        return;
+      }
 
-    downloadCsvFile(
-      `financial-report-${scope}-${new Date().toISOString().slice(0, 10)}.csv`,
-      [
-        'Payment ID',
-        'Receipt',
-        'Trainee',
-        'Code',
-        'Trainee Status',
-        'Date',
-        'Method',
-        'Status',
-        'Amount (ETB)',
-      ],
-      payments.map((p) => [
-        p.paymentId,
-        p.receiptNumber,
-        p.studentName ?? p.studentSnapshot?.fullName ?? '—',
-        p.studentCode ?? p.studentSnapshot?.studentCode ?? '—',
-        p.studentStatusAtDeletion === 'COC_COMPLETED' ? 'PURGED' : (p.studentStatus ?? '—'),
-        p.paymentDate,
-        p.paymentMethod,
-        p.verificationStatus,
-        p.paidAmount,
-      ]),
-    );
-    toast.success(dict.reports.financial.csvExported);
+      downloadCsvFile(
+        `financial-report-${scope}-${new Date().toISOString().slice(0, 10)}.csv`,
+        [
+          'Payment ID',
+          'Receipt',
+          'Trainee',
+          'Code',
+          'Trainee Status',
+          'Date',
+          'Method',
+          'Status',
+          'Amount (ETB)',
+        ],
+        payments.map((p) => [
+          p.paymentId,
+          p.receiptNumber,
+          p.studentName ?? p.studentSnapshot?.fullName ?? '—',
+          p.studentCode ?? p.studentSnapshot?.studentCode ?? '—',
+          p.studentStatusAtDeletion === 'COC_COMPLETED' ? 'PURGED' : (p.studentStatus ?? '—'),
+          p.paymentDate,
+          p.paymentMethod,
+          p.verificationStatus,
+          p.paidAmount,
+        ]),
+      );
+      toast.success(dict.reports.financial.csvExported);
+    } finally {
+      setExportingKind(null);
+    }
   }
 
   async function handlePdfExport() {
-    const auditRes = await logExportAction('FINANCIAL', {
-      format: 'PDF',
-      from: from || null,
-      to: to || null,
-      scope,
-      rowCount: payments.length,
-    });
-    if (!auditRes.ok) {
-      toast.error(translateErrorMessage(dict, auditRes.error));
-      return;
-    }
+    setExportingKind('pdf');
+    try {
+      const auditRes = await logExportAction('FINANCIAL', {
+        format: 'PDF',
+        from: from || null,
+        to: to || null,
+        scope,
+        rowCount: payments.length,
+      });
+      if (!auditRes.ok) {
+        toast.error(translateErrorMessage(dict, auditRes.error));
+        return;
+      }
 
-    await generateFinancialPdf({
-      generatedAt: new Date().toISOString(),
-      generatedBy,
-      periodLabel: from || to ? `${from || 'Start'} to ${to || 'Present'}` : 'All Time',
-      scopeLabel: PDF_SCOPE_LABELS[scope],
-      verifiedTotal,
-      pendingTotal,
-      rejectedTotal,
-      verifiedBreakdown,
-      payments,
-    });
-    toast.success(dict.reports.financial.pdfDownloaded);
+      await generateFinancialPdf({
+        generatedAt: new Date().toISOString(),
+        generatedBy,
+        periodLabel: from || to ? `${from || 'Start'} to ${to || 'Present'}` : 'All Time',
+        scopeLabel: PDF_SCOPE_LABELS[scope],
+        verifiedTotal,
+        pendingTotal,
+        rejectedTotal,
+        verifiedBreakdown,
+        payments,
+      });
+      toast.success(dict.reports.financial.pdfDownloaded);
+    } finally {
+      setExportingKind(null);
+    }
   }
 
   const presetButtons: Array<{ key: 'today' | 'last7Days' | 'thisMonth' | 'allTime'; label: string }> = [
@@ -351,17 +365,31 @@ export function FinancialReportView({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <button type="button" onClick={handleCsvExport} className="btn-secondary h-10 px-3.5">
-            <Download className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+          <button
+            type="button"
+            disabled={exportingKind !== null}
+            onClick={handleCsvExport}
+            className="btn-secondary h-10 px-3.5"
+          >
+            {exportingKind === 'csv' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#5138ee]" aria-hidden="true" />
+            ) : (
+              <Download className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+            )}
             <span>{dict.common.exportCsv}</span>
           </button>
           <button
             type="button"
+            disabled={exportingKind !== null}
             onClick={handlePdfExport}
             title={locale === 'am' ? dict.common.pdfEnglishOnlyNote : undefined}
             className="btn-primary h-10"
           >
-            <FileText className="h-4 w-4" aria-hidden="true" />
+            {exportingKind === 'pdf' ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <FileText className="h-4 w-4" aria-hidden="true" />
+            )}
             <span>{dict.common.exportPdf}</span>
           </button>
         </div>
@@ -460,16 +488,20 @@ export function FinancialReportView({
               className="input-field mt-1 h-9 px-3 font-mono text-xs"
             />
           </div>
-          <button type="submit" className="btn-primary h-9 px-4 text-xs">
-            {dict.common.apply}
+          <button type="submit" disabled={isPending} className="btn-primary h-9 px-4 text-xs">
+            {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+            <span>{dict.common.apply}</span>
           </button>
           {(from || to || scope !== 'all') && (
             <button
               type="button"
+              disabled={isPending}
               onClick={() => {
                 setFromDate('');
                 setToDate('');
-                router.replace('/reports/financial');
+                startTransition(() => {
+                  router.replace('/reports/financial');
+                });
               }}
               className="btn-secondary h-9"
             >
@@ -480,7 +512,12 @@ export function FinancialReportView({
       </div>
 
       {/* Overview Grid: Stacked status cards (left) + Donut breakdown (right) */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-stretch">
+      <div
+        className={`grid grid-cols-1 gap-4 transition-opacity lg:grid-cols-12 lg:items-stretch ${
+          isPending ? 'opacity-65' : 'opacity-100'
+        }`}
+        aria-busy={isPending}
+      >
         <div className="flex flex-col justify-between gap-3 lg:col-span-5">
           <div className="card-elevated machinery-border flex flex-1 items-center gap-3.5 px-4 py-3.5">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100/80">
@@ -620,7 +657,12 @@ export function FinancialReportView({
       </div>
 
       {/* Payments List Table */}
-      <div className="card-elevated overflow-hidden">
+      <div
+        className={`card-elevated overflow-hidden transition-opacity ${
+          isPending ? 'opacity-65' : 'opacity-100'
+        }`}
+        aria-busy={isPending}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eef2f6] bg-[#fafbfd] px-5 py-3 text-xs">
           <span className="font-semibold text-[#0f1528]">
             {fmt(dict.reports.financial.tableCountLabel, {

@@ -1,6 +1,6 @@
 import 'server-only';
 import type { Payment, Student } from '@/domain/entities';
-import { enrichStudentWithLedger } from '@/domain/entities';
+import { enrichStudentWithLedger, enrichStudentWithTotals } from '@/domain/entities';
 import type {
   IPaymentRepository,
   ISequenceRepository,
@@ -8,7 +8,14 @@ import type {
   PaginatedResult,
   StudentFilterQuery,
 } from '@/domain/ports';
+import { Money } from '@/lib/format/money';
 import type { StudentFiltersDTO } from '../../dtos';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export interface GetStudentsOptions {
+  includePayments?: boolean;
+}
 
 export class GetStudentsUseCase {
   constructor(
@@ -17,7 +24,10 @@ export class GetStudentsUseCase {
     private readonly sequenceRepo: ISequenceRepository,
   ) {}
 
-  public async execute(filters?: StudentFiltersDTO): Promise<PaginatedResult<Student>> {
+  public async execute(
+    filters?: StudentFiltersDTO,
+    options?: GetStudentsOptions,
+  ): Promise<PaginatedResult<Student>> {
     const query: StudentFilterQuery = {
       ...(filters?.search ? { q: filters.search } : {}),
       ...(filters?.status ? { status: filters.status } : {}),
@@ -42,14 +52,46 @@ export class GetStudentsUseCase {
       return paged;
     }
 
-    // Batch-fetch payments for the returned page to avoid N+1 queries
+    const ids = paged.data.map((s) => s.id);
+    const includePayments = options?.includePayments ?? true;
+
+    if (!includePayments && this.paymentRepo.getLedgerSummariesByStudentIds) {
+      const summaries = await this.paymentRepo.getLedgerSummariesByStudentIds(ids);
+      return {
+        ...paged,
+        data: paged.data.map((student) =>
+          enrichStudentWithTotals(
+            student,
+            summaries.get(student.id) ?? {
+              verifiedPaidAmount: Money.zero(),
+              pendingPaidAmount: Money.zero(),
+            },
+          ),
+        ),
+      };
+    }
+
+    // Batch-fetch payments for the returned page in a single query
     const paymentsByStudent = new Map<string, Payment[]>();
-    const allPagePayments = await Promise.all(
-      paged.data.map((s) => this.paymentRepo.findByStudentId(s.id)),
-    );
-    paged.data.forEach((student, idx) => {
-      paymentsByStudent.set(student.id, allPagePayments[idx] ?? []);
-    });
+    if (this.paymentRepo.findByStudentIds) {
+      const allPayments = await this.paymentRepo.findByStudentIds(ids);
+      for (const payment of allPayments) {
+        if (!payment.studentId) continue;
+        const list = paymentsByStudent.get(payment.studentId);
+        if (list) {
+          list.push(payment);
+        } else {
+          paymentsByStudent.set(payment.studentId, [payment]);
+        }
+      }
+    } else {
+      const allPagePayments = await Promise.all(
+        paged.data.map((s) => this.paymentRepo.findByStudentId(s.id)),
+      );
+      paged.data.forEach((student, idx) => {
+        paymentsByStudent.set(student.id, allPagePayments[idx] ?? []);
+      });
+    }
 
     return {
       ...paged,
@@ -60,7 +102,17 @@ export class GetStudentsUseCase {
   }
 
   public async getById(idOrCode: string): Promise<Student | null> {
-    const student = await this.studentRepo.findByIdOrCode(idOrCode);
+    const trimmed = idOrCode.trim();
+    if (UUID_REGEX.test(trimmed)) {
+      const [student, studentPayments] = await Promise.all([
+        this.studentRepo.findByIdOrCode(trimmed),
+        this.paymentRepo.findByStudentId(trimmed),
+      ]);
+      if (!student) return null;
+      return enrichStudentWithLedger(student, studentPayments);
+    }
+
+    const student = await this.studentRepo.findByIdOrCode(trimmed);
     if (!student) return null;
     const studentPayments = await this.paymentRepo.findByStudentId(student.id);
     return enrichStudentWithLedger(student, studentPayments);

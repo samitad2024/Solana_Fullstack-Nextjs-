@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { AnalyticsRange, DashboardAnalytics as DashboardAnalyticsData } from '@/domain/entities';
 import { useI18n } from '@/components/i18n/i18n-provider';
+import { LinkPendingIcon } from '@/components/ui/link-pending-indicator';
 import { StatCard } from '@/components/ui/stat-card';
 import { formatETB } from '@/lib/format/money';
 import { translateErrorMessage } from '@/lib/i18n/helpers';
@@ -141,7 +142,9 @@ export function OperationsDashboard({
             href="/students?register=1"
             className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#0f1528] px-4 text-[13px] font-semibold text-white shadow-[0_2px_6px_rgba(15,21,40,0.18)] transition hover:bg-[#1b2442] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5138ee] focus-visible:ring-offset-2"
           >
-            <Plus className="h-4 w-4" aria-hidden="true" />
+            <LinkPendingIcon spinnerClassName="h-4 w-4">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+            </LinkPendingIcon>
             <span>{dict.dashboard.registerTrainee}</span>
           </Link>
         </div>
@@ -239,7 +242,9 @@ export function OperationsDashboard({
               className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#5138ee] transition hover:bg-indigo-50"
             >
               <span>{dict.dashboard.openFinancialReport}</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <LinkPendingIcon spinnerClassName="h-3.5 w-3.5">
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </LinkPendingIcon>
             </Link>
           </div>
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">

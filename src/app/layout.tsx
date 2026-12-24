@@ -48,7 +48,16 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       className={`${plusJakartaSans.variable} ${notoSansEthiopic.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-slate-50 text-slate-900">
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <div className="flex min-h-screen items-center justify-center bg-[#f4f6fb]">
+              <div
+                aria-label="Loading"
+                className="h-7 w-7 animate-spin rounded-full border-2 border-[#e6eaf2] border-t-[#5138ee]"
+              />
+            </div>
+          }
+        >
           <LocaleProviderBoundary>{children}</LocaleProviderBoundary>
         </Suspense>
       </body>

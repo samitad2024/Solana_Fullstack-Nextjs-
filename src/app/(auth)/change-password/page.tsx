@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { KeyRound } from 'lucide-react';
 import { redirect } from 'next/navigation';
 import { ChangePasswordForm } from '@/components/auth/change-password-form';
@@ -6,15 +7,11 @@ import { formatMessage } from '@/lib/i18n/helpers';
 import { getDictionary } from '@/lib/i18n/server';
 import { getSession } from '@/server/auth/get-session';
 
-export const instant = false;
-
-export default async function ChangePasswordPage() {
-  const session = await getSession();
+async function ChangePasswordContent() {
+  const [session, { dict }] = await Promise.all([getSession(), getDictionary()]);
   if (!session) {
     redirect('/login?next=/change-password');
   }
-
-  const { dict } = await getDictionary();
 
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center bg-[#f4f6fb] bg-[radial-gradient(ellipse_at_top,rgba(81,56,238,0.08),transparent_55%)] px-4 py-12">
@@ -43,5 +40,22 @@ export default async function ChangePasswordPage() {
         />
       </div>
     </main>
+  );
+}
+
+export default function ChangePasswordPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center bg-[#f4f6fb]">
+          <div
+            aria-label="Loading"
+            className="h-7 w-7 animate-spin rounded-full border-2 border-[#e6eaf2] border-t-[#5138ee]"
+          />
+        </main>
+      }
+    >
+      <ChangePasswordContent />
+    </Suspense>
   );
 }
