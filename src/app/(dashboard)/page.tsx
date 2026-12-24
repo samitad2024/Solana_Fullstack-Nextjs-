@@ -20,11 +20,20 @@ async function DashboardContent({
   const isSuperAdmin = session.user.role === 'SUPER_ADMIN';
   const container = createContainer();
 
-  const initialAnalytics = await container.getDashboardAnalytics.execute(initialRange, {
-    includeFinancial: isSuperAdmin,
-  });
+  const [initialAnalytics, provisionalCode] = await Promise.all([
+    container.getDashboardAnalytics.execute(initialRange, {
+      includeFinancial: isSuperAdmin,
+    }),
+    container.getStudents.getNextStudentCode(),
+  ]);
 
-  return <OperationsDashboard initialData={initialAnalytics} canViewFinancial={isSuperAdmin} />;
+  return (
+    <OperationsDashboard
+      initialData={initialAnalytics}
+      canViewFinancial={isSuperAdmin}
+      provisionalCode={provisionalCode}
+    />
+  );
 }
 
 export default function DashboardPage({

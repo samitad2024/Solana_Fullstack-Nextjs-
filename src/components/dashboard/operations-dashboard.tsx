@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { AnalyticsRange, DashboardAnalytics as DashboardAnalyticsData } from '@/domain/entities';
 import { useI18n } from '@/components/i18n/i18n-provider';
+import { RegisterStudentDialog } from '@/components/students/register-student-dialog';
 import { LinkPendingIcon } from '@/components/ui/link-pending-indicator';
 import { StatCard } from '@/components/ui/stat-card';
 import { formatETB } from '@/lib/format/money';
@@ -24,16 +25,23 @@ import { DateRangeFilter } from './date-range-filter';
 interface OperationsDashboardProps {
   initialData: DashboardAnalyticsData;
   canViewFinancial: boolean;
+  provisionalCode: string;
 }
 
 export function OperationsDashboard({
   initialData,
   canViewFinancial,
+  provisionalCode,
 }: OperationsDashboardProps) {
   const { dict, fmt } = useI18n();
   const [range, setRange] = useState<AnalyticsRange>(initialData.range);
-  const [cache, setCache] = useState<Partial<Record<AnalyticsRange, DashboardAnalyticsData>>>({
-    [initialData.range]: initialData,
+  const [registerOpen, setRegisterOpen] = useState(false);
+  const [cacheState, setCacheState] = useState<{
+    base: DashboardAnalyticsData;
+    entries: Partial<Record<AnalyticsRange, DashboardAnalyticsData>>;
+  }>({
+    base: initialData,
+    entries: { [initialData.range]: initialData },
   });
   const [loadingRange, setLoadingRange] = useState<AnalyticsRange | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -45,6 +53,13 @@ export function OperationsDashboard({
     };
   }, []);
 
+  const cache = useMemo(
+    () =>
+      cacheState.base === initialData
+        ? cacheState.entries
+        : { [initialData.range]: initialData },
+    [cacheState, initialData],
+  );
   const analytics = cache[range] ?? initialData;
   const { summary } = analytics;
   const isLoading = loadingRange !== null;
@@ -97,7 +112,13 @@ export function OperationsDashboard({
         );
       }
       const data = (await res.json()) as DashboardAnalyticsData;
-      setCache((prev) => ({ ...prev, [nextRange]: data }));
+      setCacheState((prev) => ({
+        base: initialData,
+        entries: {
+          ...(prev.base === initialData ? prev.entries : { [initialData.range]: initialData }),
+          [nextRange]: data,
+        },
+      }));
       setRange(nextRange);
       syncUrlRange(nextRange);
     } catch (err) {
@@ -138,15 +159,14 @@ export function OperationsDashboard({
             loading={isLoading}
             onChange={(next) => void handleRangeChange(next)}
           />
-          <Link
-            href="/students?register=1"
+          <button
+            type="button"
+            onClick={() => setRegisterOpen(true)}
             className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#0f1528] px-4 text-[13px] font-semibold text-white shadow-[0_2px_6px_rgba(15,21,40,0.18)] transition hover:bg-[#1b2442] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5138ee] focus-visible:ring-offset-2"
           >
-            <LinkPendingIcon spinnerClassName="h-4 w-4">
-              <Plus className="h-4 w-4" aria-hidden="true" />
-            </LinkPendingIcon>
+            <Plus className="h-4 w-4" aria-hidden="true" />
             <span>{dict.dashboard.registerTrainee}</span>
-          </Link>
+          </button>
         </div>
       </div>
 
@@ -285,6 +305,12 @@ export function OperationsDashboard({
         analytics={analytics}
         canViewFinancial={canViewFinancial}
         loading={isLoading}
+      />
+
+      <RegisterStudentDialog
+        open={registerOpen}
+        provisionalCode={provisionalCode}
+        onClose={() => setRegisterOpen(false)}
       />
     </div>
   );
