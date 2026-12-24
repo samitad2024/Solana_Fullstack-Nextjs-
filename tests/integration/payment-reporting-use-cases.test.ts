@@ -524,15 +524,24 @@ describe('§5 Payment & Reporting Use Cases Integration', () => {
     expect(superAnalytics.summary.outstandingBalance?.current).toBe(60000);
     expect(superAnalytics.summary.pendingApprovalsAmount).toBe(10000);
 
-    // Archive s1: excluded from totalTrainees/totalStudents & default Students list,
-    // still visible under status='ARCHIVED' or status='ALL', and tagged in payments report
-    await updateStatus.execute(s1.student.id, 'ARCHIVED', actors.superAdmin);
+    // Archive s1: blocked without acknowledgement because 30,000 ETB remains unpaid
+    await expect(
+      updateStatus.execute(s1.student.id, 'ARCHIVED', actors.superAdmin),
+    ).rejects.toThrow(InvalidStateError);
+
+    // With acknowledgement: stamps archivedAt, excluded from totalTrainees/totalStudents,
+    // outstanding totals & default Students list, still visible under ARCHIVED / ALL
+    const archivedS1 = await updateStatus.execute(s1.student.id, 'ARCHIVED', actors.superAdmin, {
+      acknowledgeOutstandingBalance: true,
+    });
+    expect(archivedS1.archivedAt).not.toBeNull();
 
     const afterArchiveStats = await getStats.execute();
     expect(afterArchiveStats.totalStudents).toBe(1);
     expect(afterArchiveStats.activeStudents).toBe(1);
     expect(afterArchiveStats.cocReadyStudents).toBe(0);
     expect(afterArchiveStats.totalVerifiedCollected).toBe('20000.00');
+    expect(afterArchiveStats.totalOutstandingBalance).toBe('30000.00');
 
     const afterArchiveAnalytics = await getDashboardAnalytics.execute('6m', {
       includeFinancial: true,
@@ -540,6 +549,7 @@ describe('§5 Payment & Reporting Use Cases Integration', () => {
     expect(afterArchiveAnalytics.summary.totalTrainees.current).toBe(1);
     expect(afterArchiveAnalytics.people[5]?.totalTrainees).toBe(1);
     expect(afterArchiveAnalytics.summary.allTimeVerifiedCollected).toBe(20000);
+    expect(afterArchiveAnalytics.summary.outstandingBalance?.current).toBe(30000);
 
     const defaultList = await getStudents.execute({});
     expect(defaultList.data.map((s) => s.id)).toEqual([s2.student.id]);

@@ -158,7 +158,12 @@ export class GetDashboardAnalyticsUseCase {
                 s.status = 'ACTIVE'
                 OR (s.status = 'COC_READY' AND COALESCE(s.coc_transition_at, s.updated_at) > b."bucketEnd")
                 OR (
-                  s.status IN ('CANCELLED', 'ARCHIVED')
+                  s.status = 'ARCHIVED'
+                  AND COALESCE(s.archived_at, s.updated_at) > b."bucketEnd"
+                  AND (s.coc_transition_at IS NULL OR s.coc_transition_at > b."bucketEnd")
+                )
+                OR (
+                  s.status = 'CANCELLED'
                   AND s.updated_at > b."bucketEnd"
                   AND (s.coc_transition_at IS NULL OR s.coc_transition_at > b."bucketEnd")
                 )
@@ -169,7 +174,13 @@ export class GetDashboardAnalyticsUseCase {
               AND (
                 (s.status = 'COC_READY' AND COALESCE(s.coc_transition_at, s.updated_at) <= b."bucketEnd")
                 OR (
-                  s.status IN ('CANCELLED', 'ARCHIVED')
+                  s.status = 'ARCHIVED'
+                  AND COALESCE(s.archived_at, s.updated_at) > b."bucketEnd"
+                  AND s.coc_transition_at IS NOT NULL
+                  AND s.coc_transition_at <= b."bucketEnd"
+                )
+                OR (
+                  s.status = 'CANCELLED'
                   AND s.updated_at > b."bucketEnd"
                   AND s.coc_transition_at IS NOT NULL
                   AND s.coc_transition_at <= b."bucketEnd"
@@ -240,7 +251,12 @@ export class GetDashboardAnalyticsUseCase {
           s.total_fee,
           COALESCE(SUM(p.paid_amount), 0) AS verified_paid
         FROM buckets b
-        JOIN students s ON s.registered_at <= b."bucketEnd"
+        JOIN students s
+          ON s.registered_at <= b."bucketEnd"
+         AND (
+           s.status <> 'ARCHIVED'
+           OR COALESCE(s.archived_at, s.updated_at) > b."bucketEnd"
+         )
         LEFT JOIN payments p
           ON p.student_id = s.id
          AND p.verification_status = 'VERIFIED'
@@ -314,6 +330,7 @@ export class GetDashboardAnalyticsUseCase {
       current_outstanding AS (
         SELECT COALESCE(SUM(remaining_balance), 0)::text AS total
         FROM students
+        WHERE status <> 'ARCHIVED'
       ),
       prev_student_verified AS (
         SELECT
@@ -326,6 +343,10 @@ export class GetDashboardAnalyticsUseCase {
          AND p.verification_status = 'VERIFIED'
          AND COALESCE(p.verified_at, p.updated_at) <= ${comparison.baselineEnd}::timestamptz
         WHERE s.registered_at <= ${comparison.baselineEnd}::timestamptz
+          AND (
+            s.status <> 'ARCHIVED'
+            OR COALESCE(s.archived_at, s.updated_at) > ${comparison.baselineEnd}::timestamptz
+          )
         GROUP BY s.id, s.total_fee
       ),
       prev_outstanding AS (

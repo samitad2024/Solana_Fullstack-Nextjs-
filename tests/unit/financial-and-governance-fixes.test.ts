@@ -4,6 +4,8 @@ import { GetPaymentsUseCase } from '@/application/use-cases/payments/GetPayments
 import { RecordPaymentUseCase } from '@/application/use-cases/payments/RecordPaymentUseCase';
 import { GetCOCReadyReportUseCase } from '@/application/use-cases/reporting/GetCOCReadyReportUseCase';
 import { GetSystemStatsUseCase } from '@/application/use-cases/reporting/GetSystemStatsUseCase';
+import { ArchiveCompletedCOCStudentsUseCase } from '@/application/use-cases/students/ArchiveCompletedCOCStudentsUseCase';
+import { UpdateStudentStatusUseCase } from '@/application/use-cases/students/UpdateStudentStatusUseCase';
 import { ManageSubAdminUseCase } from '@/application/use-cases/users/ManageSubAdminUseCase';
 import { mapPayment } from '@/infrastructure/prisma/PaymentRepository';
 import { PrismaStudentRepository } from '@/infrastructure/prisma/StudentRepository';
@@ -56,6 +58,7 @@ function makeStudent(overrides: Partial<Student> = {}): Student {
     status: 'ACTIVE',
     registeredAt: '2026-12-01T00:00:00.000Z',
     cocTransitionAt: null,
+    archivedAt: null,
     createdBy: 'u-super',
     createdByName: 'Super Admin',
     totalFee: '50000.00',
@@ -253,6 +256,10 @@ describe('Financial & Governance Fixes', () => {
     expect(countMock).toHaveBeenCalledWith({ where: { status: { not: 'ARCHIVED' } } });
     expect(countMock).toHaveBeenCalledWith({ where: { status: 'ACTIVE' } });
     expect(countMock).toHaveBeenCalledWith({ where: { status: 'COC_READY' } });
+    expect(aggregateMock).toHaveBeenCalledWith({
+      where: { status: { not: 'ARCHIVED' } },
+      _sum: { remainingBalance: true },
+    });
   });
 
   it('PrismaStudentRepository excludes ARCHIVED by default, supports ALL and ARCHIVED filters', async () => {
@@ -308,5 +315,128 @@ describe('Financial & Governance Fixes', () => {
       'ARCHIVED',
     );
     expect(mapPayment({ ...baseRow, student: null }).studentStatus).toBeNull();
+  });
+
+  it('ArchiveCompletedCOCStudentsUseCase guards unpaid/pending balances and stamps archivedAt', async () => {
+    const unpaidCoc = makeStudent({
+      status: 'COC_READY',
+      totalFee: '50000.00',
+      remainingBalance: '50000.00',
+    });
+    const archiveMany = vi.fn(async () => 1);
+    const appendAudit = vi.fn(async () => ({}));
+    const txManager: ITransactionManager = {
+      runInTransaction: async <T>(fn: (ctx: TransactionContext) => Promise<T>) =>
+        fn({
+          studentRepo: {
+            findByIdsOrCodes: vi.fn(async () => [unpaidCoc]),
+            archiveMany,
+          } as unknown as IStudentRepository,
+          paymentRepo: {
+            findByStudentId: vi.fn(async () => []),
+          } as unknown as IPaymentRepository,
+          auditLogRepo: { append: appendAudit } as unknown as IAuditLogRepository,
+          userRepo: {} as IUserRepository,
+          sequenceRepo: {} as ISequenceRepository,
+        }),
+    };
+
+    const useCase = new ArchiveCompletedCOCStudentsUseCase(txManager);
+    await expect(useCase.execute([unpaidCoc.id], superAdmin)).rejects.toThrow(InvalidStateError);
+    expect(archiveMany).not.toHaveBeenCalled();
+
+    const count = await useCase.execute([unpaidCoc.id], superAdmin, {
+      acknowledgeOutstandingBalance: true,
+      note: 'Waived balance',
+    });
+    expect(count).toBe(1);
+    expect(archiveMany).toHaveBeenCalledTimes(1);
+    const [archivedIds, archivedAt] = archiveMany.mock.calls[0] as unknown as [string[], Date];
+    expect(archivedIds).toEqual([unpaidCoc.id]);
+    expect(archivedAt).toBeInstanceOf(Date);
+    expect(appendAudit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        actionType: 'ARCHIVE_COC_STUDENTS',
+        payload: expect.objectContaining({
+          archivedAt: archivedAt.toISOString(),
+          note: 'Waived balance',
+          acknowledgedOutstanding: [
+            {
+              studentCode: unpaidCoc.studentId,
+              remainingBalance: '50000.00',
+              pendingPaidAmount: '0.00',
+            },
+          ],
+        }),
+      }),
+    );
+  });
+
+  it('UpdateStudentStatusUseCase guards unpaid archive, sets/preserves/clears archivedAt', async () => {
+    const existingArchivedAt = '2026-11-01T10:00:00.000Z';
+    let currentStudent = makeStudent({
+      status: 'COC_READY',
+      totalFee: '50000.00',
+      remainingBalance: '50000.00',
+      cocTransitionAt: '2026-10-01T00:00:00.000Z',
+    });
+    const updateMock = vi.fn(async (_id: string, input: Record<string, unknown>) => {
+      currentStudent = {
+        ...currentStudent,
+        status: (input['status'] as Student['status']) ?? currentStudent.status,
+        cocTransitionAt:
+          input['cocTransitionAt'] instanceof Date
+            ? input['cocTransitionAt'].toISOString()
+            : input['cocTransitionAt'] === null
+              ? null
+              : currentStudent.cocTransitionAt,
+        archivedAt:
+          input['archivedAt'] instanceof Date
+            ? input['archivedAt'].toISOString()
+            : input['archivedAt'] === null
+              ? null
+              : currentStudent.archivedAt,
+      };
+      return currentStudent;
+    });
+    const appendAudit = vi.fn(async () => ({}));
+    const txManager: ITransactionManager = {
+      runInTransaction: async <T>(fn: (ctx: TransactionContext) => Promise<T>) =>
+        fn({
+          studentRepo: {
+            findByIdOrCode: vi.fn(async () => currentStudent),
+            update: updateMock,
+          } as unknown as IStudentRepository,
+          paymentRepo: {
+            findByStudentId: vi.fn(async () => []),
+          } as unknown as IPaymentRepository,
+          auditLogRepo: { append: appendAudit } as unknown as IAuditLogRepository,
+          userRepo: {} as IUserRepository,
+          sequenceRepo: {} as ISequenceRepository,
+        }),
+    };
+
+    const useCase = new UpdateStudentStatusUseCase(txManager);
+    await expect(useCase.execute(currentStudent.id, 'ARCHIVED', superAdmin)).rejects.toThrow(
+      InvalidStateError,
+    );
+
+    const archived = await useCase.execute(currentStudent.id, 'ARCHIVED', superAdmin, {
+      acknowledgeOutstandingBalance: true,
+    });
+    expect(archived.archivedAt).not.toBeNull();
+
+    // Preserves original archivedAt when already ARCHIVED
+    currentStudent = { ...currentStudent, archivedAt: existingArchivedAt };
+    const stillArchived = await useCase.execute(currentStudent.id, 'ARCHIVED', superAdmin, {
+      acknowledgeOutstandingBalance: true,
+    });
+    expect(stillArchived.archivedAt).toBe(existingArchivedAt);
+
+    // Clears archivedAt when unarchiving back to COC_READY
+    const restored = await useCase.execute(currentStudent.id, 'COC_READY', superAdmin, {
+      acknowledgeOutstandingBalance: true,
+    });
+    expect(restored.archivedAt).toBeNull();
   });
 });

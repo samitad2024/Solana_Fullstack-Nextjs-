@@ -45,6 +45,7 @@ function makeStudent(totalFee = '50000.00'): Student {
     status: 'ACTIVE',
     registeredAt: '2026-12-01T00:00:00.000Z',
     cocTransitionAt: null,
+    archivedAt: null,
     createdBy: 'usr-1',
     createdByName: 'Admin',
     totalFee,
@@ -416,10 +417,12 @@ describe('Zod Schemas (Section 11)', () => {
     const archivedWithNote = archiveStudentsSchema.safeParse({
       studentIds: ['stu-1'],
       note: '  March batch  ',
+      acknowledgeOutstandingBalance: true,
     });
     expect(archivedWithNote.success).toBe(true);
     if (archivedWithNote.success) {
       expect(archivedWithNote.data.note).toBe('March batch');
+      expect(archivedWithNote.data.acknowledgeOutstandingBalance).toBe(true);
     }
   });
 });

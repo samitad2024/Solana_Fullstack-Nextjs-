@@ -159,7 +159,12 @@ export async function archiveStudentsAction(
     const count = await container.archiveCompletedCOCStudents.execute(
       parsed.studentIds,
       session.user,
-      parsed.note ? { note: parsed.note } : undefined,
+      {
+        ...(parsed.note ? { note: parsed.note } : {}),
+        ...(parsed.acknowledgeOutstandingBalance !== undefined
+          ? { acknowledgeOutstandingBalance: parsed.acknowledgeOutstandingBalance }
+          : {}),
+      },
       meta,
     );
 

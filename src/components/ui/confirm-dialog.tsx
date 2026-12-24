@@ -12,6 +12,7 @@ interface ConfirmDialogProps {
   cancelLabel?: string;
   variant?: 'default' | 'destructive';
   isPending?: boolean;
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
   children?: React.ReactNode;
@@ -25,6 +26,7 @@ export function ConfirmDialog({
   cancelLabel,
   variant = 'default',
   isPending = false,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
   children,
@@ -79,7 +81,7 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onConfirm}
-            disabled={isPending}
+            disabled={isPending || confirmDisabled}
             className={`inline-flex items-center justify-center rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60 ${
               variant === 'destructive'
                 ? 'bg-rose-600 hover:bg-rose-700 focus-visible:ring-rose-500'

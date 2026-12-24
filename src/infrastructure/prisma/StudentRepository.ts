@@ -37,6 +37,7 @@ export function mapStudent(row: StudentRowWithCreator): Student {
     status: row.status,
     registeredAt: row.registeredAt.toISOString(),
     cocTransitionAt: row.cocTransitionAt ? row.cocTransitionAt.toISOString() : null,
+    archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
     createdBy: row.createdBy,
     createdByName: row.creator?.fullName ?? null,
     totalFee,
@@ -241,6 +242,7 @@ export class PrismaStudentRepository implements IStudentRepository {
         ...(input.licenseType !== undefined ? { licenseType: input.licenseType } : {}),
         ...(input.status !== undefined ? { status: input.status } : {}),
         ...(input.cocTransitionAt !== undefined ? { cocTransitionAt: input.cocTransitionAt } : {}),
+        ...(input.archivedAt !== undefined ? { archivedAt: input.archivedAt } : {}),
         ...(input.remainingBalance !== undefined
           ? { remainingBalance: new Prisma.Decimal(input.remainingBalance) }
           : {}),
@@ -250,13 +252,13 @@ export class PrismaStudentRepository implements IStudentRepository {
     return mapStudent(row);
   }
 
-  async archiveMany(ids: string[]): Promise<number> {
+  async archiveMany(ids: string[], archivedAt: Date = new Date()): Promise<number> {
     if (ids.length === 0) {
       return 0;
     }
     const result = await this.db.student.updateMany({
       where: { id: { in: ids } },
-      data: { status: 'ARCHIVED' },
+      data: { status: 'ARCHIVED', archivedAt },
     });
     return result.count;
   }

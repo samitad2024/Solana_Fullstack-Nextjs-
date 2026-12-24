@@ -28,6 +28,7 @@ export class GetSystemStatsUseCase {
         _sum: { paidAmount: true },
       }),
       this.db.student.aggregate({
+        where: { status: { not: 'ARCHIVED' } },
         _sum: { remainingBalance: true },
       }),
     ]);

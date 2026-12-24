@@ -31,6 +31,7 @@ export interface Student {
   status: StudentStatus;
   registeredAt: string;
   cocTransitionAt: string | null;
+  archivedAt: string | null;
   createdBy: string;
   createdByName: string | null;
   totalFee: string;

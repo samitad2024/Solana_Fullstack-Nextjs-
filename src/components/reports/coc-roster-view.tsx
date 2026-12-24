@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Archive, ChevronDown, FileDown } from 'lucide-react';
+import { AlertTriangle, Archive, ChevronDown, FileDown } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Student } from '@/domain/entities';
 import { getStudentFullName } from '@/domain/entities';
@@ -37,12 +37,18 @@ export function COCRosterView({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [archiveNote, setArchiveNote] = useState('');
+  const [acknowledgeBalance, setAcknowledgeBalance] = useState(false);
 
   const [filterFrom, setFilterFrom] = useState(fromDate);
   const [filterTo, setFilterTo] = useState(toDate);
   const [filterCategory, setFilterCategory] = useState(category || 'ALL');
 
   const selectedCandidates = candidates.filter((c) => selectedIds.includes(c.id));
+  const selectedWithBalanceIssues = selectedCandidates.filter(
+    (c) =>
+      Money.gt(c.remainingBalance, Money.zero()) || Money.gt(c.pendingPaidAmount, Money.zero()),
+  );
+  const needsBalanceAck = selectedWithBalanceIssues.length > 0;
 
   function toggleAll(checked: boolean) {
     setSelectedIds(checked ? candidates.map((c) => c.id) : []);
@@ -96,12 +102,14 @@ export function COCRosterView({
 
   function handleConfirmArchive() {
     if (selectedIds.length === 0) return;
+    if (needsBalanceAck && !acknowledgeBalance) return;
 
     const trimmedNote = archiveNote.trim();
     startTransition(async () => {
       const res = await archiveStudentsAction({
         studentIds: selectedIds,
         ...(trimmedNote ? { note: trimmedNote } : {}),
+        ...(needsBalanceAck && acknowledgeBalance ? { acknowledgeOutstandingBalance: true } : {}),
       });
       if (!res.ok) {
         toast.error(translateErrorMessage(dict, res.error));
@@ -110,6 +118,7 @@ export function COCRosterView({
       toast.success(fmt(dict.reports.cocRoster.archivedToast, { count: res.data.count }));
       setSelectedIds([]);
       setArchiveNote('');
+      setAcknowledgeBalance(false);
       setArchiveOpen(false);
       router.refresh();
     });
@@ -142,6 +151,7 @@ export function COCRosterView({
             disabled={selectedIds.length === 0 || isPending}
             onClick={() => {
               setArchiveNote('');
+              setAcknowledgeBalance(false);
               setArchiveOpen(true);
             }}
             className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-4 text-xs font-semibold text-amber-900 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-45"
@@ -300,7 +310,14 @@ export function COCRosterView({
                         Money.isZero(c.remainingBalance) ? 'text-emerald-600' : 'text-amber-700'
                       }`}
                     >
-                      {formatETB(c.remainingBalance)}
+                      <div>{formatETB(c.remainingBalance)}</div>
+                      {Money.gt(c.pendingPaidAmount, Money.zero()) && (
+                        <div className="mt-0.5 text-[10.5px] font-medium text-amber-600">
+                          {fmt(dict.reports.cocRoster.pendingBadge, {
+                            amount: formatETB(c.pendingPaidAmount),
+                          })}
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -316,10 +333,70 @@ export function COCRosterView({
         description={dict.reports.cocRoster.archiveDescription}
         confirmLabel={dict.reports.cocRoster.confirmArchive}
         isPending={isPending}
+        confirmDisabled={needsBalanceAck && !acknowledgeBalance}
         onConfirm={handleConfirmArchive}
-        onCancel={() => setArchiveOpen(false)}
+        onCancel={() => {
+          setAcknowledgeBalance(false);
+          setArchiveOpen(false);
+        }}
       >
         <div className="space-y-3 text-xs">
+          {needsBalanceAck && (
+            <div
+              role="alert"
+              className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/80 p-3.5 text-rose-950"
+            >
+              <div className="flex items-start gap-2">
+                <AlertTriangle
+                  className="mt-0.5 h-4 w-4 shrink-0 text-rose-600"
+                  aria-hidden="true"
+                />
+                <div className="space-y-1">
+                  <p className="font-semibold">
+                    {fmt(dict.reports.cocRoster.balanceWarningTitle, {
+                      count: selectedWithBalanceIssues.length,
+                    })}
+                  </p>
+                  <p className="text-[11.5px] leading-relaxed text-rose-900">
+                    {dict.reports.cocRoster.balanceWarningBody}
+                  </p>
+                </div>
+              </div>
+              <ul className="max-h-24 space-y-1 overflow-y-auto rounded-lg border border-rose-200/80 bg-white/80 px-2.5 py-2 font-mono text-[11px]">
+                {selectedWithBalanceIssues.map((c) => (
+                  <li key={c.id} className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900">{c.studentId}</span>
+                    <span className="text-right text-rose-700">
+                      {Money.gt(c.remainingBalance, Money.zero())
+                        ? fmt(dict.reports.cocRoster.remainingShort, {
+                            amount: formatETB(c.remainingBalance),
+                          })
+                        : ''}
+                      {Money.gt(c.remainingBalance, Money.zero()) &&
+                      Money.gt(c.pendingPaidAmount, Money.zero())
+                        ? ' · '
+                        : ''}
+                      {Money.gt(c.pendingPaidAmount, Money.zero())
+                        ? fmt(dict.reports.cocRoster.pendingBadge, {
+                            amount: formatETB(c.pendingPaidAmount),
+                          })
+                        : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <label className="flex cursor-pointer items-start gap-2 pt-0.5 text-[11.5px] font-medium text-rose-950">
+                <input
+                  type="checkbox"
+                  checked={acknowledgeBalance}
+                  onChange={(e) => setAcknowledgeBalance(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-rose-300 accent-rose-600"
+                />
+                <span>{dict.reports.cocRoster.acknowledgeBalanceCheckbox}</span>
+              </label>
+            </div>
+          )}
+
           <ul className="space-y-1.5 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-amber-950">
             <li>
               <span className="font-semibold">{dict.reports.cocRoster.bulletRosterLabel}</span>{' '}

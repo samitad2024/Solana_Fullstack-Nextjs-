@@ -329,6 +329,7 @@ export const en = {
     },
     header: {
       backToRoster: 'Back to roster',
+      archivedOn: 'Archived {date}',
       moveToCocReady: 'Move to COC Ready',
       revertToActive: 'Revert to Active',
       confirmMoveTitle: 'Move {code} to COC Ready?',
@@ -512,6 +513,13 @@ export const en = {
       archiveNoteLabel: 'Archive note',
       archiveNoteHint: '(optional, logged to Audit Trail)',
       archiveNotePlaceholder: 'e.g. Completed December 2026 COC evaluation batch',
+      pendingBadge: '{amount} pending',
+      remainingShort: '{amount} remaining',
+      balanceWarningTitle: '{count} selected candidate(s) have unpaid balances or pending payments',
+      balanceWarningBody:
+        'New payments are blocked while archived, and archived balances are excluded from dashboard outstanding totals (they stay visible on the trainee ledger).',
+      acknowledgeBalanceCheckbox:
+        'I understand and confirm archiving these candidate(s) with unpaid balances or pending payments.',
     },
     financial: {
       title: 'Financial Reports',

@@ -41,23 +41,29 @@ export class UpdateStudentStatusUseCase {
       const ledger = enrichStudentWithLedger(student, studentPayments);
 
       let acknowledgedOutstandingAmount: string | undefined;
+      let acknowledgedPendingAmount: string | undefined;
 
-      if (newStatus === 'COC_READY') {
+      if (newStatus === 'COC_READY' || newStatus === 'ARCHIVED') {
         const hasOutstanding = Money.gt(ledger.remainingBalance, Money.zero());
         const hasPending = Money.gt(ledger.pendingPaidAmount, Money.zero());
+        const archiveSuffix =
+          newStatus === 'ARCHIVED' ? ' New payments are blocked while archived.' : '';
 
         if (hasOutstanding && !options?.acknowledgeOutstandingBalance) {
           throw new InvalidStateError(
-            `Trainee ${student.studentId} still has an outstanding balance of ${formatETB(ledger.remainingBalance)}. Confirm the exception to proceed.`,
+            `Trainee ${student.studentId} still has an outstanding balance of ${formatETB(ledger.remainingBalance)}.${archiveSuffix} Confirm the exception to proceed.`,
           );
         }
         if (hasPending && !options?.acknowledgeOutstandingBalance) {
           throw new InvalidStateError(
-            `Trainee ${student.studentId} has pending payments (${formatETB(ledger.pendingPaidAmount)}) awaiting verification. Confirm the exception to proceed.`,
+            `Trainee ${student.studentId} has pending payments (${formatETB(ledger.pendingPaidAmount)}) awaiting verification.${archiveSuffix} Confirm the exception to proceed.`,
           );
         }
-        if (hasOutstanding || hasPending) {
+        if (hasOutstanding) {
           acknowledgedOutstandingAmount = ledger.remainingBalance;
+        }
+        if (hasPending) {
+          acknowledgedPendingAmount = ledger.pendingPaidAmount;
         }
       }
 
@@ -71,10 +77,17 @@ export class UpdateStudentStatusUseCase {
             : student.cocTransitionAt
               ? new Date(student.cocTransitionAt)
               : null;
+      const archivedAt =
+        newStatus === 'ARCHIVED'
+          ? student.status === 'ARCHIVED' && student.archivedAt
+            ? new Date(student.archivedAt)
+            : now
+          : null;
 
       const updatedStudent = await ctx.studentRepo.update(student.id, {
         status: newStatus,
         cocTransitionAt,
+        archivedAt,
       });
 
       const actionType =
@@ -96,7 +109,9 @@ export class UpdateStudentStatusUseCase {
           previousStatus,
           newStatus,
           cocTransitionAt: updatedStudent.cocTransitionAt,
+          archivedAt: updatedStudent.archivedAt,
           ...(acknowledgedOutstandingAmount !== undefined ? { acknowledgedOutstandingAmount } : {}),
+          ...(acknowledgedPendingAmount !== undefined ? { acknowledgedPendingAmount } : {}),
         },
         ipAddress: meta?.ipAddress ?? null,
         userAgent: meta?.userAgent ?? null,

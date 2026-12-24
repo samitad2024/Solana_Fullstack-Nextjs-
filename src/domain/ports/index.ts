@@ -86,6 +86,7 @@ export interface UpdateStudentInput {
   licenseType?: string;
   status?: StudentStatus;
   cocTransitionAt?: Date | null;
+  archivedAt?: Date | null;
   remainingBalance?: string;
 }
 
@@ -115,7 +116,7 @@ export interface IStudentRepository {
   findByIdsOrCodes(idsOrCodes: string[]): Promise<Student[]>;
   create(input: CreateStudentInput): Promise<Student>;
   update(id: string, input: UpdateStudentInput): Promise<Student>;
-  archiveMany(ids: string[]): Promise<number>;
+  archiveMany(ids: string[], archivedAt?: Date): Promise<number>;
   deleteMany(ids: string[]): Promise<number>;
 }
 

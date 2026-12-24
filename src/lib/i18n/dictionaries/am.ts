@@ -330,6 +330,7 @@ export const am: Dictionary = {
     },
     header: {
       backToRoster: 'ወደ ዝርዝር ተመለስ',
+      archivedOn: 'በማህደር የተቀመጠበት {date}',
       moveToCocReady: 'ወደ COC ዝግጁ አዛውር',
       revertToActive: 'ወደ ንቁ መልስ',
       confirmMoveTitle: '{code}ን ወደ COC ዝግጁ ይዛወር?',
@@ -511,6 +512,13 @@ export const am: Dictionary = {
       archiveNoteLabel: 'የማህደር ማስታወሻ',
       archiveNoteHint: '(አማራጭ፣ በኦዲት መዝገብ ይመዘገባል)',
       archiveNotePlaceholder: 'ለምሳሌ፡ የታኅሣሥ 2026 COC ግምገማ ዙር ተጠናቋል',
+      pendingBadge: '{amount} በመጠባበቅ ላይ',
+      remainingShort: '{amount} ቀሪ',
+      balanceWarningTitle: '{count} የተመረጡ እጩ(ዎች) ያልተከፈለ ቀሪ ወይም በመጠባበቅ ላይ ያለ ክፍያ አላቸው',
+      balanceWarningBody:
+        'በማህደር እያሉ አዳዲስ ክፍያዎች ይታገዳሉ፣ እና በማህደር ያሉ ቀሪዎች ከዳሽቦርድ ጠቅላላ ቀሪ ይወገዳሉ (በሰልጣኙ መዝገብ ላይ ግን ይታያሉ)።',
+      acknowledgeBalanceCheckbox:
+        'ተረድቻለሁ፤ እነዚህን እጩ(ዎች) ካልተከፈለ ቀሪ ወይም በመጠባበቅ ላይ ካለ ክፍያ ጋር በማህደር ማስቀመጥን አረጋግጣለሁ።',
     },
     financial: {
       title: 'የፋይናንስ ሪፖርቶች',

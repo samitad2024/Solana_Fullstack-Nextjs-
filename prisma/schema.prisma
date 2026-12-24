@@ -103,6 +103,7 @@ model Student {
   remainingBalance  Decimal       @default(0.00) @map("remaining_balance") @db.Decimal(12, 2)
   registeredAt      DateTime      @default(now()) @map("registered_at") @db.Timestamptz
   cocTransitionAt   DateTime?     @map("coc_transition_at") @db.Timestamptz
+  archivedAt        DateTime?     @map("archived_at") @db.Timestamptz
   createdBy         String        @map("created_by") @db.Uuid
   createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz

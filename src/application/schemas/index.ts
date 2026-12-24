@@ -265,6 +265,7 @@ export const archiveStudentsSchema = z
       .max(500, 'Archive note must be at most 500 characters.')
       .optional()
       .transform((val) => (val && val.length > 0 ? val : undefined)),
+    acknowledgeOutstandingBalance: z.boolean().optional(),
   })
   .strict();
 
