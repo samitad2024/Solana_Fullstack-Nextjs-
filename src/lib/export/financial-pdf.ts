@@ -34,14 +34,23 @@ export async function generateFinancialPdf(payload: FinancialPdfPayload): Promis
   autoTable(doc, {
     startY: 46,
     head: [['Payment ID', 'Trainee', 'Date', 'Method', 'Status', 'Amount']],
-    body: payload.payments.map((p) => [
-      p.paymentId,
-      p.studentName ?? p.studentSnapshot?.fullName ?? '—',
-      p.paymentDate,
-      p.paymentMethod,
-      p.verificationStatus,
-      formatETB(p.paidAmount),
-    ]),
+    body: payload.payments.map((p) => {
+      const baseName = p.studentName ?? p.studentSnapshot?.fullName ?? '—';
+      const suffix =
+        p.studentStatusAtDeletion === 'COC_COMPLETED'
+          ? ' (Purged)'
+          : p.studentStatus === 'ARCHIVED'
+            ? ' (Archived)'
+            : '';
+      return [
+        p.paymentId,
+        `${baseName}${suffix}`,
+        p.paymentDate,
+        p.paymentMethod,
+        p.verificationStatus,
+        formatETB(p.paidAmount),
+      ];
+    }),
     styles: { fontSize: 8 },
     headStyles: { fillColor: [15, 23, 42] },
   });

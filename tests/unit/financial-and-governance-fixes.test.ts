@@ -3,7 +3,12 @@ import { financialReportFiltersSchema } from '@/application/schemas';
 import { GetPaymentsUseCase } from '@/application/use-cases/payments/GetPaymentsUseCase';
 import { RecordPaymentUseCase } from '@/application/use-cases/payments/RecordPaymentUseCase';
 import { GetCOCReadyReportUseCase } from '@/application/use-cases/reporting/GetCOCReadyReportUseCase';
+import { GetSystemStatsUseCase } from '@/application/use-cases/reporting/GetSystemStatsUseCase';
 import { ManageSubAdminUseCase } from '@/application/use-cases/users/ManageSubAdminUseCase';
+import { mapPayment } from '@/infrastructure/prisma/PaymentRepository';
+import { PrismaStudentRepository } from '@/infrastructure/prisma/StudentRepository';
+import type { PrismaClientOrTx } from '@/infrastructure/prisma/client';
+import { Prisma } from '@/generated/prisma/client';
 import type { Payment, Student, User } from '@/domain/entities';
 import { ConflictError, InvalidStateError } from '@/domain/errors/DomainError';
 import type {
@@ -89,6 +94,7 @@ function makePayment(id: string): Payment {
     verifiedBy: 'u-super',
     verifiedByName: 'Super Admin',
     verifiedAt: '2026-12-10T12:00:00.000Z',
+    studentStatus: null,
     studentStatusAtDeletion: null,
     studentSnapshot: null,
     createdAt: '2026-12-10T10:00:00.000Z',
@@ -229,5 +235,78 @@ describe('Financial & Governance Fixes', () => {
     const useCase = new ManageSubAdminUseCase(txManager);
     await expect(useCase.reactivate(inactiveSub.id, superAdmin)).rejects.toThrow(ConflictError);
     expect(userRepo.update).not.toHaveBeenCalled();
+  });
+
+  it('GetSystemStatsUseCase excludes ARCHIVED trainees from totalStudents count', async () => {
+    const countMock = vi.fn(async () => 4);
+    const aggregateMock = vi.fn(async () => ({
+      _count: { _all: 0 },
+      _sum: { paidAmount: new Prisma.Decimal('0.00'), remainingBalance: new Prisma.Decimal('0.00') },
+    }));
+    const db = {
+      student: { count: countMock, aggregate: aggregateMock },
+      payment: { aggregate: aggregateMock },
+    } as unknown as PrismaClientOrTx;
+
+    const stats = await new GetSystemStatsUseCase(db).execute();
+    expect(stats.totalStudents).toBe(4);
+    expect(countMock).toHaveBeenCalledWith({ where: { status: { not: 'ARCHIVED' } } });
+    expect(countMock).toHaveBeenCalledWith({ where: { status: 'ACTIVE' } });
+    expect(countMock).toHaveBeenCalledWith({ where: { status: 'COC_READY' } });
+  });
+
+  it('PrismaStudentRepository excludes ARCHIVED by default, supports ALL and ARCHIVED filters', async () => {
+    const countMock = vi.fn(async () => 0);
+    const findManyMock = vi.fn(async () => []);
+    const db = {
+      student: { count: countMock, findMany: findManyMock },
+    } as unknown as PrismaClientOrTx;
+    const repo = new PrismaStudentRepository(db);
+
+    await repo.findManyPaginated({});
+    expect(countMock).toHaveBeenLastCalledWith({ where: { status: { not: 'ARCHIVED' } } });
+
+    await repo.findManyPaginated({ status: 'ALL' });
+    expect(countMock).toHaveBeenLastCalledWith({ where: {} });
+
+    await repo.findManyPaginated({ status: 'ARCHIVED' });
+    expect(countMock).toHaveBeenLastCalledWith({ where: { status: 'ARCHIVED' } });
+  });
+
+  it('mapPayment exposes live studentStatus from joined student relation', () => {
+    const baseRow = {
+      id: 'p-1',
+      paymentId: 'SOL-PAY-2026-00001',
+      studentId: 'stu-1',
+      studentName: 'Abebe Kebede Tadesse',
+      studentCode: 'SOL-2026-00001',
+      machineryCategory: 'Excavator',
+      paymentCategory: 'FIRST_ROUND' as const,
+      paidAmount: new Prisma.Decimal('1000.00'),
+      remainingBalance: new Prisma.Decimal('0.00'),
+      payerName: 'Abebe',
+      paidAccount: '0912345678',
+      paymentMethod: 'CASH' as const,
+      transactionNumber: null,
+      receiptNumber: 'SOL-REC-2026-00001',
+      paymentDate: new Date('2026-12-10T00:00:00.000Z'),
+      verificationStatus: 'VERIFIED' as const,
+      rejectionReason: null,
+      recordedBy: 'u-super',
+      verifiedBy: 'u-super',
+      verifiedAt: new Date('2026-12-10T12:00:00.000Z'),
+      studentStatusAtDeletion: null,
+      studentSnapshot: null,
+      createdAt: new Date('2026-12-10T10:00:00.000Z'),
+      updatedAt: new Date('2026-12-10T12:00:00.000Z'),
+      recorder: { fullName: 'Super Admin' },
+      verifier: { fullName: 'Super Admin' },
+      proofs: [],
+    };
+
+    expect(mapPayment({ ...baseRow, student: { status: 'ARCHIVED' } }).studentStatus).toBe(
+      'ARCHIVED',
+    );
+    expect(mapPayment({ ...baseRow, student: null }).studentStatus).toBeNull();
   });
 });

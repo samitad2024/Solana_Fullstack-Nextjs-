@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, Clock, Download, FileText, XCircle } from 'lucide-react';
+import { Archive, CheckCircle2, Clock, Download, FileText, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Payment } from '@/domain/entities';
 import { useI18n } from '@/components/i18n/i18n-provider';
@@ -66,12 +66,23 @@ export function FinancialReportView({
 
     downloadCsvFile(
       `financial-report-${new Date().toISOString().slice(0, 10)}.csv`,
-      ['Payment ID', 'Receipt', 'Trainee', 'Code', 'Date', 'Method', 'Status', 'Amount (ETB)'],
+      [
+        'Payment ID',
+        'Receipt',
+        'Trainee',
+        'Code',
+        'Trainee Status',
+        'Date',
+        'Method',
+        'Status',
+        'Amount (ETB)',
+      ],
       payments.map((p) => [
         p.paymentId,
         p.receiptNumber,
         p.studentName ?? p.studentSnapshot?.fullName ?? '—',
         p.studentCode ?? p.studentSnapshot?.studentCode ?? '—',
+        p.studentStatusAtDeletion === 'COC_COMPLETED' ? 'PURGED' : (p.studentStatus ?? '—'),
         p.paymentDate,
         p.paymentMethod,
         p.verificationStatus,
@@ -270,10 +281,16 @@ export function FinancialReportView({
                       {p.paymentId}
                     </td>
                     <td className="px-5 py-3.5 font-medium text-[#0f1528]">
-                      {p.studentName ?? p.studentSnapshot?.fullName ?? '—'}{' '}
+                      <span>{p.studentName ?? p.studentSnapshot?.fullName ?? '—'}</span>
                       {p.studentStatusAtDeletion === 'COC_COMPLETED' && (
-                        <span className="ml-1.5 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                        <span className="ml-1.5 inline-flex items-center whitespace-nowrap rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
                           {dict.reports.financial.purged}
+                        </span>
+                      )}
+                      {p.studentStatus === 'ARCHIVED' && (
+                        <span className="ml-1.5 inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                          <Archive className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                          <span>{dict.enums.status.ARCHIVED}</span>
                         </span>
                       )}
                     </td>

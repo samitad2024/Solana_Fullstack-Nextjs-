@@ -15,7 +15,7 @@ export class GetSystemStatsUseCase {
       verifiedAgg,
       outstandingAgg,
     ] = await Promise.all([
-      this.db.student.count(),
+      this.db.student.count({ where: { status: { not: 'ARCHIVED' } } }),
       this.db.student.count({ where: { status: 'ACTIVE' } }),
       this.db.student.count({ where: { status: 'COC_READY' } }),
       this.db.payment.aggregate({

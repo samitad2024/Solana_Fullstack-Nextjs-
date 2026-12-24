@@ -524,6 +524,34 @@ describe('§5 Payment & Reporting Use Cases Integration', () => {
     expect(superAnalytics.summary.outstandingBalance?.current).toBe(60000);
     expect(superAnalytics.summary.pendingApprovalsAmount).toBe(10000);
 
-    void p2;
+    // Archive s1: excluded from totalTrainees/totalStudents & default Students list,
+    // still visible under status='ARCHIVED' or status='ALL', and tagged in payments report
+    await updateStatus.execute(s1.student.id, 'ARCHIVED', actors.superAdmin);
+
+    const afterArchiveStats = await getStats.execute();
+    expect(afterArchiveStats.totalStudents).toBe(1);
+    expect(afterArchiveStats.activeStudents).toBe(1);
+    expect(afterArchiveStats.cocReadyStudents).toBe(0);
+    expect(afterArchiveStats.totalVerifiedCollected).toBe('20000.00');
+
+    const afterArchiveAnalytics = await getDashboardAnalytics.execute('6m', {
+      includeFinancial: true,
+    });
+    expect(afterArchiveAnalytics.summary.totalTrainees.current).toBe(1);
+    expect(afterArchiveAnalytics.people[5]?.totalTrainees).toBe(1);
+    expect(afterArchiveAnalytics.summary.allTimeVerifiedCollected).toBe(20000);
+
+    const defaultList = await getStudents.execute({});
+    expect(defaultList.data.map((s) => s.id)).toEqual([s2.student.id]);
+
+    const archivedList = await getStudents.execute({ status: 'ARCHIVED' });
+    expect(archivedList.data.map((s) => s.id)).toEqual([s1.student.id]);
+
+    const allList = await getStudents.execute({ status: 'ALL' });
+    expect(allList.total).toBe(2);
+
+    const reportPayments = await getPayments.getAllForReport({}, actors.superAdmin);
+    expect(reportPayments.find((p) => p.id === p1.id)?.studentStatus).toBe('ARCHIVED');
+    expect(reportPayments.find((p) => p.id === p2.id)?.studentStatus).toBe('ACTIVE');
   });
 });

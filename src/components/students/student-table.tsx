@@ -93,7 +93,8 @@ export function StudentTable({
 
   function updateParam(key: string, value: string) {
     const next = new URLSearchParams(searchParams.toString());
-    if (value && value !== 'ALL') {
+    const shouldKeep = key === 'status' ? value !== '' : Boolean(value && value !== 'ALL');
+    if (shouldKeep) {
       next.set(key, value);
     } else {
       next.delete(key);
@@ -144,14 +145,15 @@ export function StudentTable({
         </div>
         <FilterSelect
           ariaLabel={dict.students.filters.statusAria}
-          value={searchParams.get('status') ?? 'ALL'}
+          value={searchParams.get('status') ?? ''}
           onChange={(v) => updateParam('status', v)}
         >
-          <option value="ALL">{dict.students.filters.allStatuses}</option>
+          <option value="">{dict.students.filters.allExcludingArchived}</option>
           <option value="ACTIVE">{dict.enums.status.ACTIVE}</option>
           <option value="COC_READY">{dict.enums.status.COC_READY}</option>
           <option value="CANCELLED">{dict.enums.status.CANCELLED}</option>
           <option value="ARCHIVED">{dict.enums.status.ARCHIVED}</option>
+          <option value="ALL">{dict.students.filters.allStatuses}</option>
         </FilterSelect>
         <FilterSelect
           ariaLabel={dict.students.filters.financialAria}

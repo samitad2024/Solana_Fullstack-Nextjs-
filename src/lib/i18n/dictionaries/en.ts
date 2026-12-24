@@ -264,7 +264,8 @@ export const en = {
     searchPlaceholder: 'Search trainees, TX, or receipt…',
     filters: {
       statusAria: 'Filter by status',
-      allStatuses: 'All Statuses',
+      allExcludingArchived: 'All (excl. Archived)',
+      allStatuses: 'All Statuses (incl. Archived)',
       financialAria: 'Filter by financial status',
       allBalances: 'All Balances',
       fullyPaid: 'Fully Paid',
@@ -515,7 +516,7 @@ export const en = {
     financial: {
       title: 'Financial Reports',
       subtitle:
-        'Authoritative ledger totals across {count} transaction(s) (retained COC-purged payments included)',
+        'Authoritative ledger totals across {count} transaction(s) (archived & retained COC-purged payments included)',
       from: 'From',
       to: 'To',
       verifiedRevenue: 'Verified Revenue',

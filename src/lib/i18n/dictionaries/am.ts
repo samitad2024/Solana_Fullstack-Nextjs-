@@ -265,7 +265,8 @@ export const am: Dictionary = {
     searchPlaceholder: 'ሰልጣኞችን፣ ግብይት ወይም ደረሰኝ ይፈልጉ…',
     filters: {
       statusAria: 'በሁኔታ አጣራ',
-      allStatuses: 'ሁሉም ሁኔታዎች',
+      allExcludingArchived: 'ሁሉም (በማህደር ያሉትን ሳይጨምር)',
+      allStatuses: 'ሁሉም ሁኔታዎች (በማህደር ያሉትን ጨምሮ)',
       financialAria: 'በክፍያ ሁኔታ አጣራ',
       allBalances: 'ሁሉም ሂሳቦች',
       fullyPaid: 'ሙሉ በሙሉ የተከፈለ',
@@ -513,7 +514,7 @@ export const am: Dictionary = {
     },
     financial: {
       title: 'የፋይናንስ ሪፖርቶች',
-      subtitle: 'በ{count} ግብይቶች ላይ ያሉ ዋና የሂሳብ ድምሮች (የተጠበቁ የተሰረዙ የCOC ክፍያዎችን ጨምሮ)',
+      subtitle: 'በ{count} ግብይቶች ላይ ያሉ ዋና የሂሳብ ድምሮች (በማህደር ያሉና የተጠበቁ የተሰረዙ የCOC ክፍያዎችን ጨምሮ)',
       from: 'ከ',
       to: 'እስከ',
       verifiedRevenue: 'የተረጋገጠ ገቢ',

@@ -68,7 +68,9 @@ export class PrismaStudentRepository implements IStudentRepository {
 
     const where: Prisma.StudentWhereInput = {};
 
-    if (query.status && query.status !== 'ALL') {
+    if (!query.status) {
+      where.status = { not: 'ARCHIVED' };
+    } else if (query.status !== 'ALL') {
       where.status = query.status;
     }
 

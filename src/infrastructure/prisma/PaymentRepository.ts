@@ -4,7 +4,7 @@ import {
   type Payment as PrismaPayment,
   type PaymentProof as PrismaPaymentProof,
 } from '@/generated/prisma/client';
-import type { Payment, PaymentProof, StudentSnapshot } from '@/domain/entities';
+import type { Payment, PaymentProof, StudentSnapshot, StudentStatus } from '@/domain/entities';
 import type {
   CreatePaymentInput,
   IPaymentRepository,
@@ -20,6 +20,7 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 type PaymentRowWithRelations = PrismaPayment & {
   recorder?: { fullName: string } | null;
   verifier?: { fullName: string } | null;
+  student?: { status: StudentStatus } | null;
   proofs?: PrismaPaymentProof[];
 };
 
@@ -83,6 +84,7 @@ export function mapPayment(row: PaymentRowWithRelations): Payment {
     verifiedBy: row.verifiedBy,
     verifiedByName: row.verifier?.fullName ?? null,
     verifiedAt: row.verifiedAt ? row.verifiedAt.toISOString() : null,
+    studentStatus: row.student?.status ?? null,
     studentStatusAtDeletion: row.studentStatusAtDeletion,
     studentSnapshot: snapshot,
     createdAt: row.createdAt.toISOString(),
@@ -94,6 +96,7 @@ export function mapPayment(row: PaymentRowWithRelations): Payment {
 const paymentInclude = {
   recorder: { select: { fullName: true } },
   verifier: { select: { fullName: true } },
+  student: { select: { status: true } },
   proofs: { orderBy: { uploadedAt: 'asc' as const } },
 };
 

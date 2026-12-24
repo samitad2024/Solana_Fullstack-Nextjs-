@@ -86,6 +86,7 @@ function makePayment(
     verifiedBy: null,
     verifiedByName: null,
     verifiedAt: null,
+    studentStatus: null,
     studentStatusAtDeletion: null,
     studentSnapshot: null,
     createdAt: '2026-12-01T00:00:00.000Z',

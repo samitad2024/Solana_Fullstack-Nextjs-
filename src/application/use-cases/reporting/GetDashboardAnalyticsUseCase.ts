@@ -148,7 +148,10 @@ export class GetDashboardAnalyticsUseCase {
       student_stats AS (
         SELECT
           b."key",
-          COUNT(s.id) FILTER (WHERE s.registered_at <= b."bucketEnd")::int AS "totalTrainees",
+          COUNT(s.id) FILTER (
+            WHERE s.registered_at <= b."bucketEnd"
+              AND s.status <> 'ARCHIVED'
+          )::int AS "totalTrainees",
           COUNT(s.id) FILTER (
             WHERE s.registered_at <= b."bucketEnd"
               AND (
@@ -264,7 +267,7 @@ export class GetDashboardAnalyticsUseCase {
 
   private async queryPeopleLiveSnapshot(includeFinancial: boolean): Promise<PeopleLiveRow> {
     const [totalTrainees, activeRoster, cocReady, pendingAgg] = await Promise.all([
-      this.db.student.count(),
+      this.db.student.count({ where: { status: { not: 'ARCHIVED' } } }),
       this.db.student.count({ where: { status: 'ACTIVE' } }),
       this.db.student.count({ where: { status: 'COC_READY' } }),
       this.db.payment.aggregate({

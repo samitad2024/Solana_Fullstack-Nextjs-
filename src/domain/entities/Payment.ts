@@ -1,5 +1,6 @@
 // Domain Entity: Payment & Proof Value Objects
 // Pure domain model — zero framework or infrastructure dependencies.
+import type { StudentStatus } from './Student';
 
 export type PaymentCategory = 'FIRST_ROUND' | 'SECOND_ROUND' | 'EXAMINATION' | 'ADDITIONAL';
 
@@ -51,6 +52,7 @@ export interface Payment {
   verifiedBy: string | null;
   verifiedByName: string | null;
   verifiedAt: string | null;
+  studentStatus: StudentStatus | null;
   studentStatusAtDeletion: string | null;
   studentSnapshot: StudentSnapshot | null;
   createdAt: string;
