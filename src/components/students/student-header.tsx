@@ -9,7 +9,12 @@ import { getStudentFullName } from '@/domain/entities';
 import { useI18n } from '@/components/i18n/i18n-provider';
 import { formatAddisDate, formatAddisDateTime } from '@/lib/format/date';
 import { formatETB, Money } from '@/lib/format/money';
-import { translateErrorMessage, translateMachinery, translateStatus } from '@/lib/i18n/helpers';
+import {
+  translateErrorMessage,
+  translateGender,
+  translateMachinery,
+  translateStatus,
+} from '@/lib/i18n/helpers';
 import { updateStudentStatusAction } from '@/server/actions/student-actions';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { LinkPendingIcon } from '@/components/ui/link-pending-indicator';
@@ -67,6 +72,8 @@ export function StudentHeader({ student, role }: { student: Student; role: UserR
             <span className="rounded-md bg-[#f4f6fb] px-2 py-0.5 font-mono font-semibold text-[#0f1528]">
               {student.studentId}
             </span>
+            <span>·</span>
+            <span>{translateGender(dict, student.gender)}</span>
             <span>·</span>
             <span className="font-medium text-slate-700">
               {translateMachinery(dict, student.machineryCategory)}

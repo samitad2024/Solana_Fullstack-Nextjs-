@@ -56,6 +56,10 @@ export async function PATCH(
     const student = await container.updateStudentDetails.execute(
       id,
       {
+        ...(parsed.firstName !== undefined ? { firstName: parsed.firstName } : {}),
+        ...(parsed.middleName !== undefined ? { middleName: parsed.middleName } : {}),
+        ...(parsed.lastName !== undefined ? { lastName: parsed.lastName } : {}),
+        ...(parsed.gender !== undefined ? { gender: parsed.gender } : {}),
         ...(parsed.phone !== undefined ? { phone: parsed.phone } : {}),
         ...(parsed.alternativePhone !== undefined
           ? { alternativePhone: parsed.alternativePhone }

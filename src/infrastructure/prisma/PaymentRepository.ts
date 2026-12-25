@@ -398,6 +398,13 @@ export class PrismaPaymentRepository implements IPaymentRepository {
     });
   }
 
+  async updateStudentNameByStudentId(studentId: string, studentName: string): Promise<void> {
+    await this.db.payment.updateMany({
+      where: { studentId },
+      data: { studentName },
+    });
+  }
+
   async detachFromPurgedStudent(studentId: string, snapshot: StudentSnapshot): Promise<number> {
     const result = await this.db.payment.updateMany({
       where: { studentId },

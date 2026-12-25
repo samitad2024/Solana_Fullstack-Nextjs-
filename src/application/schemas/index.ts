@@ -188,6 +188,10 @@ export const registerStudentSchema = z
 
 export const updateStudentDetailsSchema = z
   .object({
+    firstName: personName.optional(),
+    middleName: personName.optional(),
+    lastName: personName.optional(),
+    gender: z.string().trim().min(1, 'Gender is required.').max(10).optional(),
     phone: ethiopianPhone.optional(),
     alternativePhone: optionalEthiopianPhone,
     emergencyContact: z

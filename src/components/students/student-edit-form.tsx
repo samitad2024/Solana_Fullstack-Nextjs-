@@ -13,6 +13,10 @@ export function StudentEditForm({ student }: { student: Student }) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({
+    firstName: student.firstName,
+    middleName: student.middleName,
+    lastName: student.lastName,
+    gender: student.gender,
     phone: student.phone,
     alternativePhone: student.alternativePhone ?? '',
     emergencyContact: student.emergencyContact ?? '',
@@ -27,6 +31,10 @@ export function StudentEditForm({ student }: { student: Student }) {
     setError(null);
     startTransition(async () => {
       const res = await updateStudentDetailsAction(student.id, {
+        firstName: form.firstName,
+        middleName: form.middleName,
+        lastName: form.lastName,
+        gender: form.gender,
         phone: form.phone,
         alternativePhone: form.alternativePhone || null,
         emergencyContact: form.emergencyContact || null,
@@ -70,6 +78,44 @@ export function StudentEditForm({ student }: { student: Student }) {
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div>
+          <label className="field-label">{dict.students.editForm.firstName}</label>
+          <input
+            required
+            value={form.firstName}
+            onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+            className="input-field mt-1.5 h-9 w-full px-3 text-[13px]"
+          />
+        </div>
+        <div>
+          <label className="field-label">{dict.students.editForm.middleName}</label>
+          <input
+            required
+            value={form.middleName}
+            onChange={(e) => setForm({ ...form, middleName: e.target.value })}
+            className="input-field mt-1.5 h-9 w-full px-3 text-[13px]"
+          />
+        </div>
+        <div>
+          <label className="field-label">{dict.students.editForm.lastName}</label>
+          <input
+            required
+            value={form.lastName}
+            onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+            className="input-field mt-1.5 h-9 w-full px-3 text-[13px]"
+          />
+        </div>
+        <div>
+          <label className="field-label">{dict.students.editForm.gender}</label>
+          <select
+            value={form.gender}
+            onChange={(e) => setForm({ ...form, gender: e.target.value })}
+            className="input-field mt-1.5 h-9 w-full px-3 text-[13px]"
+          >
+            <option value="Male">{dict.enums.gender.Male}</option>
+            <option value="Female">{dict.enums.gender.Female}</option>
+          </select>
+        </div>
         <div>
           <label className="field-label">{dict.students.editForm.primaryPhone}</label>
           <input

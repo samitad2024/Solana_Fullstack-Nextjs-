@@ -1,6 +1,6 @@
 import 'server-only';
 import type { Student, StudentUpdatePayload, User } from '@/domain/entities';
-import { enrichStudentWithLedger } from '@/domain/entities';
+import { enrichStudentWithLedger, getStudentFullName } from '@/domain/entities';
 import { NotFoundError, ValidationError } from '@/domain/errors/DomainError';
 import { assertPermission } from '@/domain/policies/AccessPolicy';
 import type { ITransactionManager, UpdateStudentInput } from '@/domain/ports';
@@ -25,6 +25,72 @@ export class UpdateStudentDetailsUseCase {
 
       const patch: UpdateStudentInput = {};
       const changes: Record<string, { before: unknown; after: unknown }> = {};
+
+      let nextFirstName = student.firstName;
+      let nextMiddleName = student.middleName;
+      let nextLastName = student.lastName;
+      let nameChanged = false;
+
+      if (updates.firstName !== undefined) {
+        const trimmed = updates.firstName.trim();
+        if (!trimmed || trimmed.length < 2) {
+          throw new ValidationError('Validation Error: First name must be at least 2 characters.');
+        }
+        if (trimmed !== student.firstName) {
+          patch.firstName = trimmed;
+          changes['firstName'] = { before: student.firstName, after: trimmed };
+          nextFirstName = trimmed;
+          nameChanged = true;
+        }
+      }
+
+      if (updates.middleName !== undefined) {
+        const trimmed = updates.middleName.trim();
+        if (!trimmed || trimmed.length < 2) {
+          throw new ValidationError('Validation Error: Middle name must be at least 2 characters.');
+        }
+        if (trimmed !== student.middleName) {
+          patch.middleName = trimmed;
+          changes['middleName'] = { before: student.middleName, after: trimmed };
+          nextMiddleName = trimmed;
+          nameChanged = true;
+        }
+      }
+
+      if (updates.lastName !== undefined) {
+        const trimmed = updates.lastName.trim();
+        if (!trimmed || trimmed.length < 2) {
+          throw new ValidationError('Validation Error: Last name must be at least 2 characters.');
+        }
+        if (trimmed !== student.lastName) {
+          patch.lastName = trimmed;
+          changes['lastName'] = { before: student.lastName, after: trimmed };
+          nextLastName = trimmed;
+          nameChanged = true;
+        }
+      }
+
+      if (nameChanged && ctx.paymentRepo.updateStudentNameByStudentId) {
+        await ctx.paymentRepo.updateStudentNameByStudentId(
+          student.id,
+          getStudentFullName({
+            firstName: nextFirstName,
+            middleName: nextMiddleName,
+            lastName: nextLastName,
+          }),
+        );
+      }
+
+      if (updates.gender !== undefined) {
+        const trimmed = updates.gender.trim();
+        if (!trimmed || trimmed.length > 10) {
+          throw new ValidationError('Validation Error: Gender is required.');
+        }
+        if (trimmed !== student.gender) {
+          patch.gender = trimmed;
+          changes['gender'] = { before: student.gender, after: trimmed };
+        }
+      }
 
       if (updates.phone !== undefined) {
         const trimmed = updates.phone.trim();

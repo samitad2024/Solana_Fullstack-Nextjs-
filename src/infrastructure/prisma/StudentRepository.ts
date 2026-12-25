@@ -243,6 +243,10 @@ export class PrismaStudentRepository implements IStudentRepository {
     const row = await this.db.student.update({
       where: { id },
       data: {
+        ...(input.firstName !== undefined ? { firstName: input.firstName } : {}),
+        ...(input.middleName !== undefined ? { middleName: input.middleName } : {}),
+        ...(input.lastName !== undefined ? { lastName: input.lastName } : {}),
+        ...(input.gender !== undefined ? { gender: input.gender } : {}),
         ...(input.phone !== undefined ? { phone: input.phone } : {}),
         ...(input.alternativePhone !== undefined
           ? { alternativePhone: input.alternativePhone }

@@ -56,6 +56,10 @@ export async function updateStudentDetailsAction(
     const student = await container.updateStudentDetails.execute(
       studentId,
       {
+        ...(parsed.firstName !== undefined ? { firstName: parsed.firstName } : {}),
+        ...(parsed.middleName !== undefined ? { middleName: parsed.middleName } : {}),
+        ...(parsed.lastName !== undefined ? { lastName: parsed.lastName } : {}),
+        ...(parsed.gender !== undefined ? { gender: parsed.gender } : {}),
         ...(parsed.phone !== undefined ? { phone: parsed.phone } : {}),
         ...(parsed.alternativePhone !== undefined
           ? { alternativePhone: parsed.alternativePhone }
@@ -77,6 +81,9 @@ export async function updateStudentDetailsAction(
     revalidatePath('/students');
     revalidatePath(`/students/${student.id}`);
     revalidatePath(`/students/${student.studentId}`);
+    revalidatePath('/verification');
+    revalidatePath('/reports/coc-roster');
+    revalidatePath('/reports/financial');
     return { ok: true, data: student };
   } catch (err) {
     return toActionError(err);

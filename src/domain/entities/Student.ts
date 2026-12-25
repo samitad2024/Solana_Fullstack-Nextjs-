@@ -5,6 +5,10 @@ import type { Payment } from './Payment';
 export type StudentStatus = 'ACTIVE' | 'COC_READY' | 'CANCELLED' | 'ARCHIVED';
 
 export interface StudentUpdatePayload {
+  firstName?: string;
+  middleName?: string;
+  lastName?: string;
+  gender?: string;
   phone?: string;
   alternativePhone?: string | null;
   emergencyContact?: string | null;
