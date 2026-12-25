@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import type { Student, UserRole } from '@/domain/entities';
 import { getStudentFullName } from '@/domain/entities';
 import { useI18n } from '@/components/i18n/i18n-provider';
-import { formatAddisDate } from '@/lib/format/date';
+import { formatAddisDate, formatAddisDateTime } from '@/lib/format/date';
 import { formatETB, Money } from '@/lib/format/money';
 import { translateErrorMessage, translateMachinery, translateStatus } from '@/lib/i18n/helpers';
 import { updateStudentStatusAction } from '@/server/actions/student-actions';
@@ -82,6 +82,20 @@ export function StudentHeader({ student, role }: { student: Student; role: UserR
                 <span>·</span>
                 <span>{student.program}</span>
               </>
+            ) : null}
+            <span>·</span>
+            <span
+              className="font-mono text-slate-600"
+              title={formatAddisDateTime(student.registeredAt)}
+            >
+              {fmt(dict.students.header.registeredOn, {
+                date: formatAddisDate(student.registeredAt),
+              })}
+            </span>
+            {student.createdByName ? (
+              <span className="text-slate-500">
+                {fmt(dict.students.header.registeredBy, { name: student.createdByName })}
+              </span>
             ) : null}
             {student.status === 'ARCHIVED' && student.archivedAt ? (
               <>

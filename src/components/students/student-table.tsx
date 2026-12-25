@@ -7,6 +7,7 @@ import { ChevronDown, Loader2, Search, UserPlus, Users, Wallet } from 'lucide-re
 import type { Student } from '@/domain/entities';
 import { getStudentFullName } from '@/domain/entities';
 import { useI18n } from '@/components/i18n/i18n-provider';
+import { formatAddisDate, formatAddisDateTime } from '@/lib/format/date';
 import { formatETB, Money } from '@/lib/format/money';
 import { translateMachinery, translateStatus } from '@/lib/i18n/helpers';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -240,28 +241,31 @@ export function StudentTable({
             <table className="w-full text-left text-[12.5px]">
               <thead className="table-head">
                 <tr>
-                  <th scope="col" className="px-5 py-3.5">
+                  <th scope="col" className="px-4 py-3.5">
                     {dict.students.columns.code}
                   </th>
-                  <th scope="col" className="px-5 py-3.5">
+                  <th scope="col" className="px-4 py-3.5">
                     {dict.students.columns.trainee}
                   </th>
-                  <th scope="col" className="px-5 py-3.5">
+                  <th scope="col" className="px-4 py-3.5">
                     {dict.students.columns.category}
                   </th>
-                  <th scope="col" className="px-5 py-3.5">
+                  <th scope="col" className="px-4 py-3.5">
+                    {dict.students.columns.registered}
+                  </th>
+                  <th scope="col" className="px-4 py-3.5">
                     {dict.students.columns.status}
                   </th>
-                  <th scope="col" className="px-5 py-3.5 text-right">
+                  <th scope="col" className="px-4 py-3.5 text-right">
                     {dict.students.columns.totalFee}
                   </th>
-                  <th scope="col" className="px-5 py-3.5 text-right">
+                  <th scope="col" className="px-4 py-3.5 text-right">
                     {dict.students.columns.verifiedPaid}
                   </th>
-                  <th scope="col" className="px-5 py-3.5 text-right">
+                  <th scope="col" className="px-4 py-3.5 text-right">
                     {dict.students.columns.remaining}
                   </th>
-                  <th scope="col" className="px-5 py-3.5 text-right">
+                  <th scope="col" className="px-4 py-3.5 text-right">
                     {dict.students.columns.actions}
                   </th>
                 </tr>
@@ -269,7 +273,7 @@ export function StudentTable({
               <tbody className="divide-y divide-[#eef2f6]">
                 {students.map((s) => (
                   <tr key={s.id} className="table-row">
-                    <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs font-semibold text-[#0f1528]">
+                    <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-semibold text-[#0f1528]">
                       <Link
                         href={`/students/${s.id}`}
                         className="transition hover:text-[#5138ee] hover:underline"
@@ -277,7 +281,7 @@ export function StudentTable({
                         {s.studentId}
                       </Link>
                     </td>
-                    <td className="px-5 py-3.5">
+                    <td className="px-4 py-3.5">
                       <Link
                         href={`/students/${s.id}`}
                         className="inline-flex items-center gap-1.5 font-semibold text-[#0f1528] transition hover:text-[#5138ee] hover:underline"
@@ -287,26 +291,32 @@ export function StudentTable({
                       </Link>
                       <p className="mt-0.5 font-mono text-[11px] text-slate-400">{s.phone}</p>
                     </td>
-                    <td className="px-5 py-3.5 text-slate-600">
+                    <td className="px-4 py-3.5 text-slate-600">
                       {translateMachinery(dict, s.machineryCategory)}
                     </td>
-                    <td className="px-5 py-3.5">
+                    <td
+                      className="whitespace-nowrap px-4 py-3.5 font-mono text-xs text-slate-600 tabular-nums"
+                      title={formatAddisDateTime(s.registeredAt)}
+                    >
+                      {formatAddisDate(s.registeredAt)}
+                    </td>
+                    <td className="px-4 py-3.5">
                       <StatusPill status={s.status} />
                     </td>
-                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs text-slate-700 tabular-nums">
+                    <td className="whitespace-nowrap px-4 py-3.5 text-right font-mono text-xs text-slate-700 tabular-nums">
                       {formatETB(s.totalFee)}
                     </td>
-                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs font-medium text-emerald-600 tabular-nums">
+                    <td className="whitespace-nowrap px-4 py-3.5 text-right font-mono text-xs font-medium text-emerald-600 tabular-nums">
                       {formatETB(s.verifiedPaidAmount)}
                     </td>
                     <td
-                      className={`whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs font-semibold tabular-nums ${
+                      className={`whitespace-nowrap px-4 py-3.5 text-right font-mono text-xs font-semibold tabular-nums ${
                         Money.isZero(s.remainingBalance) ? 'text-emerald-600' : 'text-amber-700'
                       }`}
                     >
                       {formatETB(s.remainingBalance)}
                     </td>
-                    <td className="px-5 py-3.5 text-right">
+                    <td className="px-4 py-3.5 text-right">
                       <button
                         type="button"
                         disabled={s.status === 'CANCELLED' || s.status === 'ARCHIVED'}
@@ -343,7 +353,8 @@ export function StudentTable({
                       <LinkPendingSpinner className="h-3.5 w-3.5 text-[#5138ee]" />
                     </Link>
                     <p className="mt-0.5 font-mono text-[11px] text-slate-400">
-                      {s.studentId} · {translateMachinery(dict, s.machineryCategory)}
+                      {s.studentId} · {translateMachinery(dict, s.machineryCategory)} ·{' '}
+                      {formatAddisDate(s.registeredAt)}
                     </p>
                   </div>
                   <StatusPill status={s.status} />

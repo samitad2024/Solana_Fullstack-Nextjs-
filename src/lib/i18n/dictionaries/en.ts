@@ -296,6 +296,7 @@ export const en = {
       code: 'Code',
       trainee: 'Trainee',
       category: 'Category',
+      registered: 'Registered',
       status: 'Status',
       totalFee: 'Total Fee',
       verifiedPaid: 'Verified Paid',
@@ -333,6 +334,8 @@ export const en = {
     },
     header: {
       backToRoster: 'Back to roster',
+      registeredOn: 'Registered {date}',
+      registeredBy: 'by {name}',
       archivedOn: 'Archived {date}',
       moveToCocReady: 'Move to COC Ready',
       revertToActive: 'Revert to Active',

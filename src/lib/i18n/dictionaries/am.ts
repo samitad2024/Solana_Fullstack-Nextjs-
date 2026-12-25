@@ -296,6 +296,7 @@ export const am: Dictionary = {
       code: 'ኮድ',
       trainee: 'ሰልጣኝ',
       category: 'ምድብ',
+      registered: 'የተመዘገበበት ቀን',
       status: 'ሁኔታ',
       totalFee: 'ጠቅላላ ክፍያ',
       verifiedPaid: 'የተረጋገጠ ክፍያ',
@@ -333,6 +334,8 @@ export const am: Dictionary = {
     },
     header: {
       backToRoster: 'ወደ ዝርዝር ተመለስ',
+      registeredOn: 'የተመዘገበበት {date}',
+      registeredBy: 'በ{name}',
       archivedOn: 'በማህደር የተቀመጠበት {date}',
       moveToCocReady: 'ወደ COC ዝግጁ አዛውር',
       revertToActive: 'ወደ ንቁ መልስ',
