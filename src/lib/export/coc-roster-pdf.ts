@@ -41,7 +41,7 @@ export async function generateCOCRosterPdf(payload: COCRosterPdfPayload): Promis
       c.studentId,
       getStudentFullName(c),
       c.phone,
-      c.machineryCategory,
+      c.machineryCategory || '—',
       c.licenseType || '—',
       formatETB(c.remainingBalance),
     ]),

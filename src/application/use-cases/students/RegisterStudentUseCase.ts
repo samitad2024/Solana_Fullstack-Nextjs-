@@ -142,7 +142,7 @@ export class RegisterStudentUseCase {
           emergencyContact: data.emergencyContact?.trim() || null,
           emergencyPhone: data.emergencyPhone?.trim() || null,
           program: (data.program ?? '').trim(),
-          machineryCategory: data.machineryCategory.trim(),
+          machineryCategory: (data.machineryCategory ?? '').trim(),
           licenseType: (data.licenseType ?? '').trim(),
           totalFee: totalFeeFixed,
           remainingBalance: totalFeeFixed,

@@ -33,7 +33,7 @@ export interface RegisterStudentDTO {
   emergencyContact?: string | null | undefined;
   emergencyPhone?: string | null | undefined;
   program: string;
-  machineryCategory: string;
+  machineryCategory?: string | null | undefined;
   licenseType: string;
   totalFee: string | number;
   initialPayment?: InitialPaymentDTO | undefined;

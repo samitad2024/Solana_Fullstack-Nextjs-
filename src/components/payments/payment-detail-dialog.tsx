@@ -99,7 +99,7 @@ export function PaymentDetailDialog({
   const traineeName = payment.studentName ?? payment.studentSnapshot?.fullName ?? '—';
   const traineeCode = payment.studentCode ?? payment.studentSnapshot?.studentCode ?? '—';
   const machineryCategory =
-    payment.machineryCategory ?? payment.studentSnapshot?.machineryCategory ?? '—';
+    payment.machineryCategory || payment.studentSnapshot?.machineryCategory || '—';
   const isSelfRecorded = Boolean(currentUserId && payment.recordedBy === currentUserId);
   const canReview = role === 'SUPER_ADMIN' && payment.verificationStatus === 'PENDING';
   const canEdit =

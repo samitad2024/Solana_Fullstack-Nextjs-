@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { VerifyPaymentUseCase } from '@/application/use-cases/payments/VerifyPaymentUseCase';
 import { RegisterStudentUseCase } from '@/application/use-cases/students/RegisterStudentUseCase';
+import { registerStudentSchema } from '@/application/schemas';
 import type { Payment, Student, User } from '@/domain/entities';
 import { ValidationError } from '@/domain/errors/DomainError';
 import type {
@@ -180,5 +181,24 @@ describe('Financial consistency guards', () => {
     }
 
     expect(runInTransaction).not.toHaveBeenCalled();
+  });
+
+  it('registerStudentSchema allows omitted, empty, or custom machineryCategory', () => {
+    const base = {
+      firstName: 'Abebe',
+      middleName: 'Kebede',
+      lastName: 'Tesfaye',
+      gender: 'Male',
+      phone: '0911000000',
+      totalFee: '50000',
+    };
+    expect(registerStudentSchema.parse(base).machineryCategory).toBe('');
+    expect(
+      registerStudentSchema.parse({ ...base, machineryCategory: '' }).machineryCategory,
+    ).toBe('');
+    expect(
+      registerStudentSchema.parse({ ...base, machineryCategory: 'Roller Compactor' })
+        .machineryCategory,
+    ).toBe('Roller Compactor');
   });
 });

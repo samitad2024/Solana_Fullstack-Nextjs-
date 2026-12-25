@@ -231,7 +231,7 @@ export class PrismaStudentRepository implements IStudentRepository {
         emergencyContact: input.emergencyContact?.trim() || null,
         emergencyPhone: input.emergencyPhone?.trim() || null,
         program: input.program.trim(),
-        machineryCategory: input.machineryCategory.trim(),
+        machineryCategory: (input.machineryCategory ?? '').trim(),
         licenseType: input.licenseType.trim(),
         status: 'ACTIVE',
         totalFee: new Prisma.Decimal(input.totalFee),

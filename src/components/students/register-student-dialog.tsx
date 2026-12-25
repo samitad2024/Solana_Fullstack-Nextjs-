@@ -13,6 +13,8 @@ interface RegisterStudentDialogProps {
   onClose: () => void;
 }
 
+const OTHER_CATEGORY_VALUE = '__OTHER__';
+
 const INITIAL_FORM = {
   firstName: '',
   middleName: '',
@@ -23,7 +25,8 @@ const INITIAL_FORM = {
   emergencyContact: '',
   emergencyPhone: '',
   program: '',
-  machineryCategory: 'Excavator',
+  machineryCategory: '',
+  customCategory: '',
   licenseType: '',
   totalFee: '',
   paidAmount: '',
@@ -74,6 +77,11 @@ export function RegisterStudentDialog({
     setError(null);
 
     startTransition(async () => {
+      const resolvedCategory =
+        form.machineryCategory === OTHER_CATEGORY_VALUE
+          ? form.customCategory.trim()
+          : form.machineryCategory;
+
       const payload = {
         firstName: form.firstName,
         middleName: form.middleName,
@@ -84,7 +92,7 @@ export function RegisterStudentDialog({
         emergencyContact: form.emergencyContact || null,
         emergencyPhone: form.emergencyPhone || null,
         program: form.program,
-        machineryCategory: form.machineryCategory,
+        machineryCategory: resolvedCategory,
         licenseType: form.licenseType,
         totalFee: form.totalFee,
         ...(includeInitialPayment
@@ -234,16 +242,37 @@ export function RegisterStudentDialog({
                 </label>
                 <select
                   value={form.machineryCategory}
-                  onChange={(e) => setForm({ ...form, machineryCategory: e.target.value })}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      machineryCategory: e.target.value,
+                      ...(e.target.value !== OTHER_CATEGORY_VALUE ? { customCategory: '' } : {}),
+                    })
+                  }
                   className="input-field mt-1 w-full px-3 py-2 text-sm"
                 >
+                  <option value="">{dict.students.registerDialog.categoryPlaceholder}</option>
                   <option value="Excavator">{dict.enums.machinery.Excavator}</option>
                   <option value="Bulldozer">{dict.enums.machinery.Bulldozer}</option>
                   <option value="Wheel Loader">{dict.enums.machinery['Wheel Loader']}</option>
                   <option value="Crane">{dict.enums.machinery.Crane}</option>
                   <option value="Grader">{dict.enums.machinery.Grader}</option>
                   <option value="Forklift">{dict.enums.machinery.Forklift}</option>
+                  <option value={OTHER_CATEGORY_VALUE}>
+                    {dict.students.registerDialog.categoryOther}
+                  </option>
                 </select>
+                {form.machineryCategory === OTHER_CATEGORY_VALUE && (
+                  <input
+                    required
+                    maxLength={100}
+                    aria-label={dict.students.registerDialog.customCategory}
+                    placeholder={dict.students.registerDialog.customCategoryPlaceholder}
+                    value={form.customCategory}
+                    onChange={(e) => setForm({ ...form, customCategory: e.target.value })}
+                    className="input-field mt-2 w-full px-3 py-2 text-sm"
+                  />
+                )}
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700">

@@ -29,7 +29,7 @@ export function ReceiptDialog({
 
   const traineeName = payment.studentName ?? payment.studentSnapshot?.fullName ?? '—';
   const traineeCode = payment.studentCode ?? payment.studentSnapshot?.studentCode ?? '—';
-  const category = payment.machineryCategory ?? payment.studentSnapshot?.machineryCategory ?? '—';
+  const category = payment.machineryCategory || payment.studentSnapshot?.machineryCategory || '—';
 
   return (
     <div

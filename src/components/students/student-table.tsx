@@ -392,8 +392,11 @@ export function StudentTable({
                       <LinkPendingSpinner className="h-3.5 w-3.5 text-[#5138ee]" />
                     </Link>
                     <p className="mt-0.5 font-mono text-[11px] text-slate-400">
-                      {s.studentId} · {translateMachinery(dict, s.machineryCategory)} ·{' '}
-                      {formatAddisDate(s.registeredAt)}
+                      {s.studentId}
+                      {s.machineryCategory
+                        ? ` · ${translateMachinery(dict, s.machineryCategory)}`
+                        : ''}{' '}
+                      · {formatAddisDate(s.registeredAt)}
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1">

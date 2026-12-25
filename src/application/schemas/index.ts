@@ -158,7 +158,13 @@ export const registerStudentSchema = z
       .optional()
       .nullable()
       .transform((v) => v ?? ''),
-    machineryCategory: z.string().trim().min(1, 'Machinery category is required.').max(100),
+    machineryCategory: z
+      .string()
+      .trim()
+      .max(100)
+      .optional()
+      .nullable()
+      .transform((v) => v ?? ''),
     licenseType: z
       .string()
       .trim()

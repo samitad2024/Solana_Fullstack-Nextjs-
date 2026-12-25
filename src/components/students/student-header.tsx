@@ -74,10 +74,14 @@ export function StudentHeader({ student, role }: { student: Student; role: UserR
             </span>
             <span>·</span>
             <span>{translateGender(dict, student.gender)}</span>
-            <span>·</span>
-            <span className="font-medium text-slate-700">
-              {translateMachinery(dict, student.machineryCategory)}
-            </span>
+            {student.machineryCategory ? (
+              <>
+                <span>·</span>
+                <span className="font-medium text-slate-700">
+                  {translateMachinery(dict, student.machineryCategory)}
+                </span>
+              </>
+            ) : null}
             {student.licenseType ? (
               <>
                 <span>·</span>

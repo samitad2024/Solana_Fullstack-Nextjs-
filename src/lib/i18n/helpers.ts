@@ -47,6 +47,7 @@ export function translateGender(dict: Dictionary, gender: string): string {
 }
 
 export function translateMachinery(dict: Dictionary, category: string): string {
+  if (!category.trim()) return dict.common.notAvailable;
   const map = dict.enums.machinery as Record<string, string>;
   return map[category] ?? category;
 }
