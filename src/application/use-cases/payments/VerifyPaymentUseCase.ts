@@ -36,6 +36,11 @@ export class VerifyPaymentUseCase {
         );
       }
 
+      // Serialize concurrent verifications for the same trainee to prevent lost balance updates.
+      if (ctx.studentRepo.lockById) {
+        await ctx.studentRepo.lockById(payment.studentId);
+      }
+
       const now = new Date();
       const verifiedPayment = await ctx.paymentRepo.verifyIfPending(payment.id, actor.id, now);
       if (!verifiedPayment) {

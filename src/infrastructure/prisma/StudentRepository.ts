@@ -214,6 +214,10 @@ export class PrismaStudentRepository implements IStudentRepository {
     return rows.map(mapStudent);
   }
 
+  async lockById(id: string): Promise<void> {
+    await this.db.$queryRaw`SELECT id FROM students WHERE id = ${id}::uuid FOR UPDATE`;
+  }
+
   async create(input: CreateStudentInput): Promise<Student> {
     const row = await this.db.student.create({
       data: {

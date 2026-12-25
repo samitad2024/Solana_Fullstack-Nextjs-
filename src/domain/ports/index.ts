@@ -120,6 +120,7 @@ export interface IStudentRepository {
   findManyPaginated(query: StudentFilterQuery): Promise<PaginatedResult<Student>>;
   findByIdOrCode(idOrCode: string): Promise<Student | null>;
   findByIdsOrCodes(idsOrCodes: string[]): Promise<Student[]>;
+  lockById?(id: string): Promise<void>;
   create(input: CreateStudentInput): Promise<Student>;
   update(id: string, input: UpdateStudentInput): Promise<Student>;
   archiveMany(ids: string[], archivedAt?: Date): Promise<number>;

@@ -71,6 +71,7 @@ export class RegisterStudentUseCase {
 
     const hasInitialPayment = Boolean(data.initialPayment);
     let initAmountFixed: string | undefined;
+    let initialPaymentDateStr: string | undefined;
 
     if (hasInitialPayment && data.initialPayment) {
       const rawInit = String(data.initialPayment.paidAmount ?? '')
@@ -97,6 +98,20 @@ export class RegisterStudentUseCase {
       if (!data.initialPayment.payerName?.trim()) {
         throw new ValidationError(
           'Validation Error: Payer name is required for the initial payment.',
+        );
+      }
+
+      const todayStr = todayInAddis();
+      initialPaymentDateStr = data.initialPayment.paymentDate?.trim() || todayStr;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(initialPaymentDateStr)) {
+        throw new ValidationError('Validation Error: Payment date must be in YYYY-MM-DD format.');
+      }
+      if (initialPaymentDateStr > todayStr) {
+        throw new ValidationError('Validation Error: Payment date cannot be in the future.');
+      }
+      if (initialPaymentDateStr < todayStr) {
+        throw new ValidationError(
+          "Validation Error: Initial payment date cannot precede the trainee's registration date.",
         );
       }
     }
@@ -140,7 +155,7 @@ export class RegisterStudentUseCase {
         if (hasInitialPayment && data.initialPayment && initAmountFixed) {
           const { paymentId, receiptNumber } =
             await ctx.sequenceRepo.allocatePaymentAndReceiptCodes(year);
-          const dateStr = data.initialPayment.paymentDate?.trim() || todayInAddis();
+          const dateStr = initialPaymentDateStr ?? todayInAddis();
           const projectedRemaining = Money.max(
             Money.zero(),
             Money.sub(totalFeeFixed, initAmountFixed),
