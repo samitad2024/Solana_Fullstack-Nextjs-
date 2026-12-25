@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { CheckCircle2, Image as ImageIcon, Printer, X, XCircle } from 'lucide-react';
+import { CheckCircle2, Image as ImageIcon, Pencil, Printer, X, XCircle } from 'lucide-react';
 import type {
   Payment,
   PaymentCategory,
@@ -51,6 +51,7 @@ interface PaymentDetailDialogProps {
   disableEscape?: boolean;
   onAutoPrintDone?: () => void;
   onViewProof?: (paymentId: string, proof: PaymentProof) => void;
+  onEdit?: (payment: Payment) => void;
   onVerify?: (payment: Payment) => void;
   onReject?: (payment: Payment) => void;
   onClose: () => void;
@@ -64,6 +65,7 @@ export function PaymentDetailDialog({
   disableEscape = false,
   onAutoPrintDone,
   onViewProof,
+  onEdit,
   onVerify,
   onReject,
   onClose,
@@ -100,6 +102,9 @@ export function PaymentDetailDialog({
     payment.machineryCategory ?? payment.studentSnapshot?.machineryCategory ?? '—';
   const isSelfRecorded = Boolean(currentUserId && payment.recordedBy === currentUserId);
   const canReview = role === 'SUPER_ADMIN' && payment.verificationStatus === 'PENDING';
+  const canEdit =
+    payment.verificationStatus === 'PENDING' &&
+    Boolean(role === 'SUPER_ADMIN' || isSelfRecorded);
 
   return (
     <div
@@ -281,9 +286,21 @@ export function PaymentDetailDialog({
         </div>
 
         <div className="no-print mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4">
-          <button type="button" onClick={onClose} className="btn-secondary">
-            {dict.common.close}
-          </button>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={onClose} className="btn-secondary">
+              {dict.common.close}
+            </button>
+            {canEdit && onEdit && (
+              <button
+                type="button"
+                onClick={() => onEdit(payment)}
+                className="btn-secondary"
+              >
+                <Pencil className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                <span>{dict.payments.edit}</span>
+              </button>
+            )}
+          </div>
 
           {canReview && (onVerify || onReject) && (
             <div className="flex items-center gap-2">

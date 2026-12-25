@@ -399,6 +399,7 @@ export const en = {
     paymentDate: 'Payment Date',
     recordedBy: 'Recorded By',
     paymentDetail: 'Payment detail',
+    edit: 'Edit',
     print: 'Print',
     viewProof: 'View proof',
     reject: 'Reject',
@@ -430,6 +431,13 @@ export const en = {
       txNumber: 'Transaction / Reference Number',
       submit: 'Record Payment',
       recordedToast: 'Payment {paymentId} ({amount}) recorded as PENDING.',
+    },
+    editDialog: {
+      title: 'Edit Pending Payment',
+      pendingNotice: 'Only pending payments can be edited before verification.',
+      submit: 'Save changes',
+      updatedToast: 'Payment {paymentId} updated.',
+      noChangesToast: 'No changes to save.',
     },
     detailDialog: {
       title: 'Payment Detail',

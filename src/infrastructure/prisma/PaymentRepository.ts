@@ -16,6 +16,7 @@ import type {
   IPaymentRepository,
   PaginatedResult,
   PaymentFilterQuery,
+  UpdatePaymentInput,
 } from '@/domain/ports';
 import { formatAddisDate } from '@/lib/format/date';
 import { Money } from '@/lib/format/money';
@@ -306,6 +307,35 @@ export class PrismaPaymentRepository implements IPaymentRepository {
       include: paymentInclude,
     });
     return mapPayment(row);
+  }
+
+  async updateIfPending(id: string, input: UpdatePaymentInput): Promise<Payment | null> {
+    const result = await this.db.payment.updateMany({
+      where: {
+        id,
+        verificationStatus: 'PENDING',
+      },
+      data: {
+        ...(input.paymentCategory !== undefined ? { paymentCategory: input.paymentCategory } : {}),
+        ...(input.paidAmount !== undefined
+          ? { paidAmount: new Prisma.Decimal(input.paidAmount) }
+          : {}),
+        ...(input.remainingBalance !== undefined
+          ? { remainingBalance: new Prisma.Decimal(input.remainingBalance) }
+          : {}),
+        ...(input.payerName !== undefined ? { payerName: input.payerName.trim() } : {}),
+        ...(input.paidAccount !== undefined ? { paidAccount: input.paidAccount.trim() } : {}),
+        ...(input.paymentMethod !== undefined ? { paymentMethod: input.paymentMethod } : {}),
+        ...(input.transactionNumber !== undefined
+          ? { transactionNumber: input.transactionNumber?.trim() || null }
+          : {}),
+        ...(input.paymentDate !== undefined ? { paymentDate: input.paymentDate } : {}),
+      },
+    });
+    if (result.count === 0) {
+      return null;
+    }
+    return this.findByIdOrCode(id);
   }
 
   async verifyIfPending(id: string, verifiedBy: string, verifiedAt: Date): Promise<Payment | null> {

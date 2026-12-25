@@ -50,6 +50,16 @@ export interface RecordPaymentDTO {
   paymentDate?: string | undefined;
 }
 
+export interface UpdatePaymentDTO {
+  paymentCategory?: PaymentCategory | undefined;
+  paidAmount?: string | number | undefined;
+  payerName?: string | undefined;
+  paidAccount?: string | undefined;
+  paymentMethod?: PaymentMethod | undefined;
+  transactionNumber?: string | null | undefined;
+  paymentDate?: string | undefined;
+}
+
 export interface StudentFiltersDTO {
   search?: string;
   status?: StudentStatus | 'ALL';

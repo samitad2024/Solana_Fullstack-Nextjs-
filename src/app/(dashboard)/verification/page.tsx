@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { VerificationQueue } from '@/components/payments/verification-queue';
 import { VerificationSkeleton } from '@/components/ui/skeletons';
 import { createContainer } from '@/infrastructure/container';
+import { todayInAddis } from '@/lib/format/date';
 import { getSession } from '@/server/auth/get-session';
 
 async function VerificationContent() {
@@ -16,6 +17,7 @@ async function VerificationContent() {
       initialPayments={pending}
       role={session.user.role}
       currentUserId={session.user.id}
+      todayDate={todayInAddis()}
     />
   );
 }

@@ -30,7 +30,12 @@ async function StudentDetailContent({
       <StudentHeader student={student} role={session.user.role} />
       <StudentLedgerSummary student={student} />
       <StudentEditForm student={student} />
-      <StudentPaymentHistory student={student} todayDate={todayInAddis()} />
+      <StudentPaymentHistory
+        student={student}
+        todayDate={todayInAddis()}
+        role={session.user.role}
+        currentUserId={session.user.id}
+      />
     </div>
   );
 }

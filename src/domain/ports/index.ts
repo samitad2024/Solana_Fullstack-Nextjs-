@@ -155,6 +155,17 @@ export interface PaymentFilterQuery {
   pageSize?: number;
 }
 
+export interface UpdatePaymentInput {
+  paymentCategory?: PaymentCategory;
+  paidAmount?: string;
+  remainingBalance?: string;
+  payerName?: string;
+  paidAccount?: string;
+  paymentMethod?: PaymentMethod;
+  transactionNumber?: string | null;
+  paymentDate?: Date;
+}
+
 export interface IPaymentRepository {
   findAll(): Promise<Payment[]>;
   findAllForReport?(query: Omit<PaymentFilterQuery, 'page' | 'pageSize'>): Promise<Payment[]>;
@@ -166,6 +177,7 @@ export interface IPaymentRepository {
   findByTransactionNumber(transactionNumber: string): Promise<Payment | null>;
   findPending(recordedBy?: string): Promise<Payment[]>;
   create(input: CreatePaymentInput): Promise<Payment>;
+  updateIfPending?(id: string, input: UpdatePaymentInput): Promise<Payment | null>;
   verifyIfPending(id: string, verifiedBy: string, verifiedAt: Date): Promise<Payment | null>;
   rejectIfPending(
     id: string,

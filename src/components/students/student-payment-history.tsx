@@ -1,13 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { FileText, Image as ImageIcon, Wallet } from 'lucide-react';
-import type { Payment, PaymentProof, Student } from '@/domain/entities';
+import { FileText, Image as ImageIcon, Pencil, Wallet } from 'lucide-react';
+import type { Payment, PaymentProof, Student, UserRole } from '@/domain/entities';
 import { useI18n } from '@/components/i18n/i18n-provider';
 import { formatETB } from '@/lib/format/money';
 import { translatePaymentMethod, translateStatus } from '@/lib/i18n/helpers';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatusPill } from '@/components/ui/status-pill';
+import { EditPaymentDialog } from '@/components/payments/edit-payment-dialog';
 import { ProofPreviewDialog } from '@/components/payments/proof-preview-dialog';
 import { ReceiptDialog } from '@/components/payments/receipt-dialog';
 import { RecordPaymentDialog } from '@/components/payments/record-payment-dialog';
@@ -15,12 +16,17 @@ import { RecordPaymentDialog } from '@/components/payments/record-payment-dialog
 export function StudentPaymentHistory({
   student,
   todayDate,
+  role,
+  currentUserId,
 }: {
   student: Student;
   todayDate: string;
+  role: UserRole;
+  currentUserId: string;
 }) {
   const { dict, fmt } = useI18n();
   const [receiptPayment, setReceiptPayment] = useState<Payment | null>(null);
+  const [editPayment, setEditPayment] = useState<Payment | null>(null);
   const [previewTarget, setPreviewTarget] = useState<{
     paymentId: string;
     proof: PaymentProof;
@@ -121,6 +127,18 @@ export function StudentPaymentHistory({
                   </td>
                   <td className="px-5 py-3.5 text-right">
                     <div className="inline-flex items-center gap-1.5">
+                      {canRecordPayment &&
+                        p.verificationStatus === 'PENDING' &&
+                        (role === 'SUPER_ADMIN' || p.recordedBy === currentUserId) && (
+                          <button
+                            type="button"
+                            onClick={() => setEditPayment(p)}
+                            className="btn-secondary h-8 px-2.5 py-0 text-[11.5px]"
+                          >
+                            <Pencil className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                            <span>{dict.payments.edit}</span>
+                          </button>
+                        )}
                       <button
                         type="button"
                         onClick={() => setReceiptPayment(p)}
@@ -159,6 +177,12 @@ export function StudentPaymentHistory({
         student={student}
         todayDate={todayDate}
         onClose={() => setRecordOpen(false)}
+      />
+      <EditPaymentDialog
+        payment={editPayment}
+        student={student}
+        todayDate={todayDate}
+        onClose={() => setEditPayment(null)}
       />
     </section>
   );

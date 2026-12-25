@@ -232,6 +232,32 @@ export const recordPaymentSchema = z
   })
   .strict();
 
+export const updatePaymentSchema = z
+  .object({
+    paymentCategory: paymentCategoryEnum.optional(),
+    paidAmount: moneyString.optional(),
+    payerName: z
+      .string()
+      .trim()
+      .min(1, 'Validation Error: Payer full name is required.')
+      .max(100)
+      .optional(),
+    paidAccount: z
+      .string()
+      .trim()
+      .min(1, 'Validation Error: Paid account / phone number is required.')
+      .max(100)
+      .optional(),
+    paymentMethod: paymentMethodEnum.optional(),
+    transactionNumber: optionalTransactionNumber,
+    paymentDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Valid YYYY-MM-DD payment date is required.')
+      .optional(),
+  })
+  .strict();
+
 export const rejectPaymentSchema = z
   .object({
     reason: z

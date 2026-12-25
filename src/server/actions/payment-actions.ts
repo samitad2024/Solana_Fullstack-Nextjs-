@@ -2,7 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
-import { recordPaymentSchema, rejectPaymentSchema } from '@/application/schemas';
+import {
+  recordPaymentSchema,
+  rejectPaymentSchema,
+  updatePaymentSchema,
+} from '@/application/schemas';
 import { ConflictError, ValidationError } from '@/domain/errors/DomainError';
 import type { Payment } from '@/domain/entities';
 import { createContainer } from '@/infrastructure/container';
@@ -71,6 +75,30 @@ export async function recordPaymentAction(
       ok: true,
       data: { payment, ...(proofWarning ? { proofWarning } : {}) },
     };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function updatePaymentAction(
+  paymentId: string,
+  input: unknown,
+): Promise<ActionResult<Payment>> {
+  try {
+    const session = await requireCapability('RECORD_PAYMENT_PENDING');
+    const parsed = updatePaymentSchema.parse(input);
+    const meta = await getActionMeta();
+    const container = createContainer();
+    const payment = await container.updatePayment.execute(paymentId, parsed, session.user, meta);
+
+    revalidatePath('/');
+    revalidatePath('/students');
+    if (payment.studentId) {
+      revalidatePath(`/students/${payment.studentId}`);
+    }
+    revalidatePath('/verification');
+    revalidatePath('/reports/financial');
+    return { ok: true, data: payment };
   } catch (err) {
     return toActionError(err);
   }

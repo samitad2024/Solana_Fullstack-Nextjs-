@@ -397,6 +397,7 @@ export const am: Dictionary = {
     paymentDate: 'የክፍያ ቀን',
     recordedBy: 'የመዘገበው',
     paymentDetail: 'የክፍያ ዝርዝር',
+    edit: 'አርትዕ',
     print: 'አትም',
     viewProof: 'ማስረጃ እይ',
     reject: 'ውድቅ አድርግ',
@@ -428,6 +429,13 @@ export const am: Dictionary = {
       txNumber: 'የግብይት / ማጣቀሻ ቁጥር',
       submit: 'ክፍያ መዝግብ',
       recordedToast: 'ክፍያ {paymentId} ({amount}) በመጠባበቅ ላይ ተመዝግቧል።',
+    },
+    editDialog: {
+      title: 'በመጠባበቅ ላይ ያለ ክፍያ አርትዕ',
+      pendingNotice: 'ከመረጋገጡ በፊት በመጠባበቅ ላይ ያሉ ክፍያዎችን ብቻ ማርትዕ ይቻላል።',
+      submit: 'ለውጦችን አስቀምጥ',
+      updatedToast: 'ክፍያ {paymentId} ተዘምኗል።',
+      noChangesToast: 'የሚቀመጥ ለውጥ የለም።',
     },
     detailDialog: {
       title: 'የክፍያ ዝርዝር',

@@ -3,7 +3,15 @@
 import { useCallback, useMemo, useOptimistic, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, Clock, FileText, Image as ImageIcon, Printer, XCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  Clock,
+  FileText,
+  Image as ImageIcon,
+  Pencil,
+  Printer,
+  XCircle,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import type { Payment, PaymentProof, UserRole } from '@/domain/entities';
 import { useI18n } from '@/components/i18n/i18n-provider';
@@ -18,6 +26,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LinkPendingSpinner } from '@/components/ui/link-pending-indicator';
 import { StatusPill } from '@/components/ui/status-pill';
+import { EditPaymentDialog } from './edit-payment-dialog';
 import { PaymentDetailDialog } from './payment-detail-dialog';
 import { ProofPreviewDialog } from './proof-preview-dialog';
 
@@ -25,12 +34,14 @@ interface VerificationQueueProps {
   initialPayments: Payment[];
   role: UserRole;
   currentUserId: string;
+  todayDate: string;
 }
 
 export function VerificationQueue({
   initialPayments,
   role,
   currentUserId,
+  todayDate,
 }: VerificationQueueProps) {
   const { dict, fmt } = useI18n();
   const router = useRouter();
@@ -43,6 +54,7 @@ export function VerificationQueue({
   const [verifyTarget, setVerifyTarget] = useState<Payment | null>(null);
   const [rejectTarget, setRejectTarget] = useState<Payment | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [editTarget, setEditTarget] = useState<Payment | null>(null);
   const [detailTarget, setDetailTarget] = useState<{
     payment: Payment;
     autoPrint: boolean;
@@ -251,6 +263,18 @@ export function VerificationQueue({
                         <span>{dict.payments.paymentDetail}</span>
                       </button>
 
+                      {(role === 'SUPER_ADMIN' || p.recordedBy === currentUserId) && (
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => setEditTarget(p)}
+                          className="btn-secondary h-8 px-3 py-0"
+                        >
+                          <Pencil className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                          <span>{dict.payments.edit}</span>
+                        </button>
+                      )}
+
                       <button
                         type="button"
                         onClick={() => setDetailTarget({ payment: p, autoPrint: true })}
@@ -313,6 +337,10 @@ export function VerificationQueue({
         disableEscape={Boolean(previewTarget)}
         onAutoPrintDone={handleAutoPrintDone}
         onViewProof={(paymentId, proof) => setPreviewTarget({ paymentId, proof })}
+        onEdit={(payment) => {
+          setDetailTarget(null);
+          setEditTarget(payment);
+        }}
         onVerify={(payment) => {
           setDetailTarget(null);
           setVerifyTarget(payment);
@@ -378,6 +406,12 @@ export function VerificationQueue({
         paymentId={previewTarget?.paymentId ?? ''}
         proof={previewTarget?.proof ?? null}
         onClose={() => setPreviewTarget(null)}
+      />
+
+      <EditPaymentDialog
+        payment={editTarget}
+        todayDate={todayDate}
+        onClose={() => setEditTarget(null)}
       />
     </>
   );
