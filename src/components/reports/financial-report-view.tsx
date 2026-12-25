@@ -93,6 +93,8 @@ function BreakdownTooltip({
   );
 }
 
+const PAGE_SIZE = 9;
+
 export function FinancialReportView({
   payments,
   verifiedTotal,
@@ -112,6 +114,17 @@ export function FinancialReportView({
   const [exportingKind, setExportingKind] = useState<'csv' | 'pdf' | null>(null);
   const [fromDate, setFromDate] = useState(from);
   const [toDate, setToDate] = useState(to);
+  const [pageState, setPageState] = useState<{ base: Payment[]; page: number }>({
+    base: payments,
+    page: 1,
+  });
+
+  const totalPages = Math.max(1, Math.ceil(payments.length / PAGE_SIZE));
+  const currentPage =
+    pageState.base === payments ? Math.min(Math.max(1, pageState.page), totalPages) : 1;
+  const startIdx = payments.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const endIdx = Math.min(payments.length, currentPage * PAGE_SIZE);
+  const paginatedPayments = payments.slice((currentPage - 1) * PAGE_SIZE, endIdx);
 
   const weekStart = shiftIsoDate(todayDate, -6);
   const monthStart = `${todayDate.slice(0, 7)}-01`;
@@ -708,7 +721,7 @@ export function FinancialReportView({
                   </td>
                 </tr>
               ) : (
-                payments.map((p) => (
+                paginatedPayments.map((p) => (
                   <tr key={p.id} className="table-row">
                     <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs font-semibold text-[#0f1528]">
                       {p.paymentId}
@@ -745,6 +758,36 @@ export function FinancialReportView({
             </tbody>
           </table>
         </div>
+        {totalPages > 1 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e6eaf2] bg-[#fafbfd] px-5 py-3 text-xs text-slate-500">
+            <span className="font-mono font-medium tabular-nums">
+              {fmt(dict.common.rangeOf, { start: startIdx, end: endIdx, total: payments.length })} ·{' '}
+              {fmt(dict.common.pageOf, { page: currentPage, totalPages })}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={currentPage <= 1}
+                onClick={() =>
+                  setPageState({ base: payments, page: Math.max(1, currentPage - 1) })
+                }
+                className="btn-secondary h-8 px-3 py-0"
+              >
+                {dict.common.previous}
+              </button>
+              <button
+                type="button"
+                disabled={currentPage >= totalPages}
+                onClick={() =>
+                  setPageState({ base: payments, page: Math.min(totalPages, currentPage + 1) })
+                }
+                className="btn-secondary h-8 px-3 py-0"
+              >
+                {dict.common.next}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
