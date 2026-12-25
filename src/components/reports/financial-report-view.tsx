@@ -235,7 +235,7 @@ export function FinancialReportView({
           p.receiptNumber,
           p.studentName ?? p.studentSnapshot?.fullName ?? '—',
           p.studentCode ?? p.studentSnapshot?.studentCode ?? '—',
-          p.studentStatusAtDeletion === 'COC_COMPLETED' ? 'PURGED' : (p.studentStatus ?? '—'),
+          p.studentStatusAtDeletion ? 'PURGED' : (p.studentStatus ?? '—'),
           p.paymentDate,
           p.paymentMethod,
           p.verificationStatus,
@@ -728,7 +728,7 @@ export function FinancialReportView({
                     </td>
                     <td className="px-5 py-3.5 font-medium text-[#0f1528]">
                       <span>{p.studentName ?? p.studentSnapshot?.fullName ?? '—'}</span>
-                      {p.studentStatusAtDeletion === 'COC_COMPLETED' && (
+                      {Boolean(p.studentStatusAtDeletion) && (
                         <span className="ml-1.5 inline-flex items-center whitespace-nowrap rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
                           {dict.reports.financial.purged}
                         </span>

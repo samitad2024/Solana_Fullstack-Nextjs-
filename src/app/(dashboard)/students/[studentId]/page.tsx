@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { io } from 'next/cache';
 import { notFound } from 'next/navigation';
+import { StudentDangerZone } from '@/components/students/student-danger-zone';
 import { StudentEditForm } from '@/components/students/student-edit-form';
 import { StudentHeader } from '@/components/students/student-header';
 import { StudentLedgerSummary } from '@/components/students/student-ledger-summary';
@@ -36,6 +37,7 @@ async function StudentDetailContent({
         role={session.user.role}
         currentUserId={session.user.id}
       />
+      <StudentDangerZone student={student} role={session.user.role} />
     </div>
   );
 }

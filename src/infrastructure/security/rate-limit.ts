@@ -26,6 +26,11 @@ const exportLimiter = new RateLimiterMemory({
   duration: 60 * 60,
 });
 
+const permanentDeleteLimiter = new RateLimiterMemory({
+  points: 5,
+  duration: 15 * 60,
+});
+
 export class RateLimitExceededError extends Error {
   public readonly retryAfterSeconds: number;
 
@@ -74,6 +79,14 @@ export async function checkUploadRateLimit(userId: string): Promise<void> {
 
 export async function checkExportRateLimit(userId: string): Promise<void> {
   await consumeOrThrow(exportLimiter, userId);
+}
+
+export async function checkPermanentDeleteRateLimit(userId: string): Promise<void> {
+  await consumeOrThrow(permanentDeleteLimiter, userId);
+}
+
+export async function resetPermanentDeleteRateLimit(userId: string): Promise<void> {
+  await permanentDeleteLimiter.delete(userId).catch(() => undefined);
 }
 
 export function resetAllRateLimitersForTest(): void {

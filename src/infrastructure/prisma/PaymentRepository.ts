@@ -430,11 +430,15 @@ export class PrismaPaymentRepository implements IPaymentRepository {
     });
   }
 
-  async detachFromPurgedStudent(studentId: string, snapshot: StudentSnapshot): Promise<number> {
+  async detachFromPurgedStudent(
+    studentId: string,
+    snapshot: StudentSnapshot,
+    statusAtDeletion = 'COC_COMPLETED',
+  ): Promise<number> {
     const result = await this.db.payment.updateMany({
       where: { studentId },
       data: {
-        studentStatusAtDeletion: 'COC_COMPLETED',
+        studentStatusAtDeletion: statusAtDeletion,
         studentSnapshot: snapshot as unknown as Prisma.InputJsonValue,
         studentId: null,
       },

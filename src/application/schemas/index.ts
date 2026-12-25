@@ -290,6 +290,16 @@ export const purgeStudentsSchema = z
   })
   .strict();
 
+export const permanentDeleteStudentsSchema = z
+  .object({
+    studentIds: z
+      .array(z.string().trim().min(1))
+      .min(1, 'Validation Error: Select at least one trainee to permanently delete.'),
+    confirmation: z.string().trim().min(1, 'Confirmation phrase is required.').max(100),
+    password: z.string().min(1, 'Super Admin password is required.').max(128),
+  })
+  .strict();
+
 export const archiveStudentsSchema = z
   .object({
     studentIds: z

@@ -4,16 +4,19 @@ import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import {
   archiveStudentsSchema,
+  permanentDeleteStudentsSchema,
   purgeStudentsSchema,
   registerStudentSchema,
   updateStudentDetailsSchema,
   updateStudentStatusSchema,
 } from '@/application/schemas';
+import type { PermanentDeleteResult } from '@/application/use-cases/students/PermanentDeleteStudentsUseCase';
 import type { RegisterStudentResult } from '@/application/use-cases/students/RegisterStudentUseCase';
 import type { Student } from '@/domain/entities';
 import { createContainer } from '@/infrastructure/container';
 import { toActionError, type ActionResult } from '@/lib/http/action-result';
 import { requireCapability } from '@/server/auth/require-capability';
+import { verifySuperAdminReAuth } from '@/server/auth/verify-reauth';
 
 async function getActionMeta() {
   const hdrs = await headers();
@@ -147,6 +150,47 @@ export async function purgeStudentsAction(
     revalidatePath('/reports/financial');
     revalidatePath('/audit');
     return { ok: true, data: { count } };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function permanentDeleteStudentsAction(
+  input: unknown,
+): Promise<ActionResult<PermanentDeleteResult>> {
+  try {
+    const session = await requireCapability(
+      'DELETE_CLEARED_COC_STUDENT',
+      'Access Denied: Only Super Admin can permanently delete trainee records.',
+    );
+    const parsed = permanentDeleteStudentsSchema.parse(input);
+    const meta = await getActionMeta();
+    const container = createContainer();
+
+    await verifySuperAdminReAuth(
+      container,
+      session.user,
+      parsed.password,
+      meta,
+      parsed.studentIds,
+    );
+
+    const result = await container.permanentDeleteStudents.execute(
+      parsed.studentIds,
+      parsed.confirmation,
+      session.user,
+      meta,
+    );
+
+    revalidatePath('/');
+    revalidatePath('/students');
+    for (const id of parsed.studentIds) {
+      revalidatePath(`/students/${id}`);
+    }
+    revalidatePath('/reports/coc-roster');
+    revalidatePath('/reports/financial');
+    revalidatePath('/audit');
+    return { ok: true, data: result };
   } catch (err) {
     return toActionError(err);
   }

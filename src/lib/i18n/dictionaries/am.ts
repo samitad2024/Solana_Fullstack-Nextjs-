@@ -309,6 +309,9 @@ export const am: Dictionary = {
     rejectedPaymentSingle: 'ክፍያ ውድቅ ተደርጓል',
     rejectedPaymentCount: '{count} ክፍያዎች ውድቅ ተደርገዋል',
     rejectedPaymentTooltip: '{count} ውድቅ የተደረጉ ክፍያዎች — ምክንያቱን ለማየት ሰልጣኙን ይክፈቱ',
+    permanentDeleteSelected: 'በቋሚነት ሰርዝ ({count})',
+    selectAllOnPageAria: 'በዚህ ገጽ ላይ ያሉትን ሁሉንም ሰልጣኞች ምረጥ',
+    selectTraineeAria: 'ሰልጣኝ {code} ምረጥ',
     paymentsDisabledForStatus: '{status} ለሆኑ ሰልጣኞች ክፍያ ተሰናክሏል',
     registerDialog: {
       title: 'አዲስ ሰልጣኝ መዝግብ',
@@ -346,12 +349,47 @@ export const am: Dictionary = {
       archivedOn: 'በማህደር የተቀመጠበት {date}',
       moveToCocReady: 'ወደ COC ዝግጁ አዛውር',
       revertToActive: 'ወደ ንቁ መልስ',
+      restoreToActive: 'ወደ ንቁ መልስ',
+      archiveTrainee: 'ማህደር አስቀምጥ',
+      cancelTrainee: 'ሰልጣኝ ሰርዝ',
       confirmMoveTitle: '{code}ን ወደ COC ዝግጁ ይዛወር?',
       confirmRevertTitle: '{code}ን ወደ ንቁ ይመለስ?',
+      confirmRestoreTitle: '{code}ን ወደ ንቁ ይመለስ?',
+      confirmArchiveTitle: '{code} በማህደር ይቀመጥ?',
+      confirmCancelTitle: '{code} ይሰረዝ?',
+      archiveWarning:
+        'ማህደር ማስቀመጥ ሰልጣኙን ከንቁ ዝርዝር ያስወጣል እና አዲስ ክፍያዎችን ያግዳል። የተረጋገጡ ክፍያዎች በፋይናንስ ሪፖርቶች ውስጥ ይቆያሉ።',
+      cancelWarning:
+        'መሰረዝ ምዝገባውን የተሰረዘ ያደርጋል እና አዲስ ክፍያዎችን ያግዳል። የተረጋገጡ ክፍያዎች በፋይናንስ ሪፖርቶች ውስጥ ይቆያሉ።',
       outstandingWarning:
         'ማስጠንቀቂያ: ሰልጣኙ አሁንም {remaining} ቀሪ አለው ({pending} በመጠባበቅ ላይ)። ለመቀጠል ያረጋግጡ።',
       confirmStatusChange: 'ለ{name} የሁኔታ ለውጥ ያረጋግጡ።',
       movedToast: 'ሰልጣኝ {code} ወደ {status} ተዛውሯል።',
+    },
+    dangerZone: {
+      title: 'አደገኛ ክልል (Danger Zone)',
+      subtitle:
+        'ይህን {status} ሰልጣኝ መዝገብ በቋሚነት ይሰርዙ። የግል መረጃዎች ለዘላለም ይጠፋሉ። የክፍያ መዝገቦች በፋይናንስ ሪፖርቶች ውስጥ እንደ "Purged" ይቆያሉ።',
+      button: 'ሰልጣኙን በቋሚነት ሰርዝ',
+    },
+    permanentDelete: {
+      titleSingle: 'ሰልጣኝን በቋሚነት ሰርዝ',
+      titleBulk: '{count} ሰልጣኞችን በቋሚነት ሰርዝ',
+      warningTitle: 'የማይቀለበስ ቋሚ ስረዛ',
+      warningBody:
+        'ይህ ተግባር ሊቀለበስ አይችልም። የግል የሰልጣኝ መዝገቦች (ስም፣ ስልክ፣ የአደጋ ጊዜ ተጠሪ) በቋሚነት ይጠፋሉ። የተረጋገጡ እና ውድቅ የተደረጉ ክፍያዎች በፋይናንስ ሪፖርቶች ውስጥ እንደ "Purged" ተጠብቀው ይቆያሉ።',
+      pendingBlockedTitle: 'ስረዛ ታግዷል — በመጠባበቅ ላይ ያሉ ክፍያዎች አሉ',
+      pendingBlockedBody:
+        'በቋሚነት ከመሰረዝዎ በፊት ለ{codes} በመጠባበቅ ላይ ያሉ ክፍያዎችን ያረጋግጡ ወይም ውድቅ ያድርጉ።',
+      summaryTrainees: 'የሚሰረዙ ሰልጣኞች',
+      summaryVerifiedKept: 'የተረጋገጠ ክፍያ (እንደ Purged ይቆያል)',
+      summaryOutstanding: 'ቀሪ ሂሳብ',
+      confirmationLabel: 'ለማረጋገጥ {phrase} ይጻፉ',
+      passwordLabel: 'የዋና አስተዳዳሪ የይለፍ ቃል',
+      passwordPlaceholder: 'ስረዛውን ለመፍቀድ የይለፍ ቃልዎን ያስገቡ',
+      submit: 'በቋሚነት ሰርዝ',
+      deletedSingleToast: 'ሰልጣኝ {code} በቋሚነት ተሰርዟል ({retained} ክፍያዎች እንደ Purged ተጠብቀዋል)።',
+      deletedBulkToast: '{count} ሰልጣኞች በቋሚነት ተሰርዘዋል ({retained} ክፍያዎች እንደ Purged ተጠብቀዋል)።',
     },
     ledger: {
       totalCourseFee: 'ጠቅላላ የኮርስ ክፍያ',

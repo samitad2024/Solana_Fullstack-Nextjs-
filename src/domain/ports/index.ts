@@ -193,7 +193,11 @@ export interface IPaymentRepository {
   updateRemainingBalance(id: string, remainingBalance: string): Promise<void>;
   updateMachineryCategoryByStudentId(studentId: string, machineryCategory: string): Promise<void>;
   updateStudentNameByStudentId?(studentId: string, studentName: string): Promise<void>;
-  detachFromPurgedStudent(studentId: string, snapshot: StudentSnapshot): Promise<number>;
+  detachFromPurgedStudent(
+    studentId: string,
+    snapshot: StudentSnapshot,
+    statusAtDeletion?: string,
+  ): Promise<number>;
   findProofById(proofId: string): Promise<PaymentProof | null>;
   findProofByChecksum(checksumSha256: string): Promise<PaymentProof | null>;
   countProofsByPaymentId(paymentId: string): Promise<number>;

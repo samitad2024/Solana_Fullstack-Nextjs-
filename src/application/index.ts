@@ -5,6 +5,7 @@ export * from './use-cases/students/GetStudentsUseCase';
 export * from './use-cases/students/UpdateStudentDetailsUseCase';
 export * from './use-cases/students/UpdateStudentStatusUseCase';
 export * from './use-cases/students/PurgeCompletedCOCStudentsUseCase';
+export * from './use-cases/students/PermanentDeleteStudentsUseCase';
 export * from './use-cases/students/ArchiveCompletedCOCStudentsUseCase';
 export * from './use-cases/payments/RecordPaymentUseCase';
 export * from './use-cases/payments/UpdatePaymentUseCase';

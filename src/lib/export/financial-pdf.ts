@@ -62,12 +62,11 @@ export async function generateFinancialPdf(payload: FinancialPdfPayload): Promis
     head: [['Payment ID', 'Trainee', 'Date', 'Method', 'Status', 'Amount']],
     body: payload.payments.map((p) => {
       const baseName = p.studentName ?? p.studentSnapshot?.fullName ?? '—';
-      const suffix =
-        p.studentStatusAtDeletion === 'COC_COMPLETED'
-          ? ' (Purged)'
-          : p.studentStatus === 'ARCHIVED'
-            ? ' (Archived)'
-            : '';
+      const suffix = p.studentStatusAtDeletion
+        ? ' (Purged)'
+        : p.studentStatus === 'ARCHIVED'
+          ? ' (Archived)'
+          : '';
       return [
         p.paymentId,
         `${baseName}${suffix}`,

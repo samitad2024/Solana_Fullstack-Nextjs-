@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Award, RotateCcw } from 'lucide-react';
+import { Archive, ArrowLeft, Award, Ban, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
-import type { Student, UserRole } from '@/domain/entities';
+import type { Student, StudentStatus, UserRole } from '@/domain/entities';
 import { getStudentFullName } from '@/domain/entities';
 import { useI18n } from '@/components/i18n/i18n-provider';
 import { formatAddisDate, formatAddisDateTime } from '@/lib/format/date';
@@ -23,17 +23,19 @@ import { StatusPill } from '@/components/ui/status-pill';
 export function StudentHeader({ student, role }: { student: Student; role: UserRole }) {
   const { dict, fmt } = useI18n();
   const [isPending, startTransition] = useTransition();
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmTarget, setConfirmTarget] = useState<StudentStatus | null>(null);
 
-  const targetStatus = student.status === 'COC_READY' ? 'ACTIVE' : 'COC_READY';
   const hasOutstanding = Money.gt(student.remainingBalance, Money.zero());
   const hasPending = Money.gt(student.pendingPaidAmount, Money.zero());
 
   function handleStatusConfirm() {
+    if (!confirmTarget) return;
+    const nextStatus = confirmTarget;
     startTransition(async () => {
       const res = await updateStudentStatusAction(student.id, {
-        status: targetStatus,
-        ...(targetStatus === 'COC_READY' && (hasOutstanding || hasPending)
+        status: nextStatus,
+        ...((nextStatus === 'COC_READY' || nextStatus === 'ARCHIVED') &&
+        (hasOutstanding || hasPending)
           ? { acknowledgeOutstandingBalance: true }
           : {}),
       });
@@ -44,10 +46,48 @@ export function StudentHeader({ student, role }: { student: Student; role: UserR
       toast.success(
         fmt(dict.students.header.movedToast, {
           code: student.studentId,
-          status: translateStatus(dict, targetStatus),
+          status: translateStatus(dict, nextStatus),
         }),
       );
-      setConfirmOpen(false);
+      setConfirmTarget(null);
+    });
+  }
+
+  function getConfirmTitle(status: StudentStatus | null): string {
+    switch (status) {
+      case 'COC_READY':
+        return fmt(dict.students.header.confirmMoveTitle, { code: student.studentId });
+      case 'ARCHIVED':
+        return fmt(dict.students.header.confirmArchiveTitle, { code: student.studentId });
+      case 'CANCELLED':
+        return fmt(dict.students.header.confirmCancelTitle, { code: student.studentId });
+      default:
+        return student.status === 'COC_READY'
+          ? fmt(dict.students.header.confirmRevertTitle, { code: student.studentId })
+          : fmt(dict.students.header.confirmRestoreTitle, { code: student.studentId });
+    }
+  }
+
+  function getConfirmDescription(status: StudentStatus | null): string {
+    if (status === 'COC_READY' && (hasOutstanding || hasPending)) {
+      return fmt(dict.students.header.outstandingWarning, {
+        remaining: formatETB(student.remainingBalance),
+        pending: formatETB(student.pendingPaidAmount),
+      });
+    }
+    if (status === 'ARCHIVED') {
+      return hasOutstanding || hasPending
+        ? `${dict.students.header.archiveWarning} ${fmt(dict.students.header.outstandingWarning, {
+            remaining: formatETB(student.remainingBalance),
+            pending: formatETB(student.pendingPaidAmount),
+          })}`
+        : dict.students.header.archiveWarning;
+    }
+    if (status === 'CANCELLED') {
+      return dict.students.header.cancelWarning;
+    }
+    return fmt(dict.students.header.confirmStatusChange, {
+      name: getStudentFullName(student),
     });
   }
 
@@ -122,41 +162,69 @@ export function StudentHeader({ student, role }: { student: Student; role: UserR
         </div>
 
         {role === 'SUPER_ADMIN' && (
-          <button type="button" onClick={() => setConfirmOpen(true)} className="btn-secondary h-9">
-            {targetStatus === 'COC_READY' ? (
-              <Award className="h-4 w-4 text-[#5138ee]" aria-hidden="true" />
-            ) : (
-              <RotateCcw className="h-4 w-4 text-blue-600" aria-hidden="true" />
+          <div className="flex flex-wrap items-center gap-2">
+            {student.status === 'ACTIVE' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setConfirmTarget('COC_READY')}
+                  className="btn-secondary h-9"
+                >
+                  <Award className="h-4 w-4 text-[#5138ee]" aria-hidden="true" />
+                  <span>{dict.students.header.moveToCocReady}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmTarget('CANCELLED')}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
+                >
+                  <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{dict.students.header.cancelTrainee}</span>
+                </button>
+              </>
             )}
-            <span>
-              {targetStatus === 'COC_READY'
-                ? dict.students.header.moveToCocReady
-                : dict.students.header.revertToActive}
-            </span>
-          </button>
+            {student.status === 'COC_READY' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setConfirmTarget('ACTIVE')}
+                  className="btn-secondary h-9"
+                >
+                  <RotateCcw className="h-4 w-4 text-blue-600" aria-hidden="true" />
+                  <span>{dict.students.header.revertToActive}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmTarget('ARCHIVED')}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 text-xs font-semibold text-amber-900 transition hover:bg-amber-100"
+                >
+                  <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{dict.students.header.archiveTrainee}</span>
+                </button>
+              </>
+            )}
+            {(student.status === 'ARCHIVED' || student.status === 'CANCELLED') && (
+              <button
+                type="button"
+                onClick={() => setConfirmTarget('ACTIVE')}
+                className="btn-secondary h-9"
+              >
+                <RotateCcw className="h-4 w-4 text-blue-600" aria-hidden="true" />
+                <span>{dict.students.header.restoreToActive}</span>
+              </button>
+            )}
+          </div>
         )}
       </div>
 
       <ConfirmDialog
-        open={confirmOpen}
-        title={
-          targetStatus === 'COC_READY'
-            ? fmt(dict.students.header.confirmMoveTitle, { code: student.studentId })
-            : fmt(dict.students.header.confirmRevertTitle, { code: student.studentId })
-        }
-        description={
-          targetStatus === 'COC_READY' && (hasOutstanding || hasPending)
-            ? fmt(dict.students.header.outstandingWarning, {
-                remaining: formatETB(student.remainingBalance),
-                pending: formatETB(student.pendingPaidAmount),
-              })
-            : fmt(dict.students.header.confirmStatusChange, {
-                name: getStudentFullName(student),
-              })
-        }
+        open={confirmTarget !== null}
+        title={getConfirmTitle(confirmTarget)}
+        description={getConfirmDescription(confirmTarget)}
+        variant={confirmTarget === 'CANCELLED' ? 'destructive' : 'default'}
         isPending={isPending}
         onConfirm={handleStatusConfirm}
-        onCancel={() => setConfirmOpen(false)}
+        onCancel={() => setConfirmTarget(null)}
       />
     </div>
   );

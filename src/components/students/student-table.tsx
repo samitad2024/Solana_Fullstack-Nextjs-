@@ -3,8 +3,8 @@
 import { useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ChevronDown, Loader2, Search, UserPlus, Users, Wallet, XCircle } from 'lucide-react';
-import type { Student } from '@/domain/entities';
+import { ChevronDown, Loader2, Search, Trash2, UserPlus, Users, Wallet, XCircle } from 'lucide-react';
+import type { Student, UserRole } from '@/domain/entities';
 import { getStudentFullName } from '@/domain/entities';
 import { useI18n } from '@/components/i18n/i18n-provider';
 import { formatAddisDate, formatAddisDateTime } from '@/lib/format/date';
@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { LinkPendingSpinner } from '@/components/ui/link-pending-indicator';
 import { StatusPill } from '@/components/ui/status-pill';
 import { RecordPaymentDialog } from '@/components/payments/record-payment-dialog';
+import { PermanentDeleteDialog } from './permanent-delete-dialog';
 import { RegisterStudentDialog } from './register-student-dialog';
 
 interface StudentTableProps {
@@ -24,6 +25,7 @@ interface StudentTableProps {
   totalPages: number;
   provisionalCode: string;
   todayDate: string;
+  role: UserRole;
   openRegisterInitially?: boolean;
 }
 
@@ -64,6 +66,7 @@ export function StudentTable({
   totalPages,
   provisionalCode,
   todayDate,
+  role,
   openRegisterInitially = false,
 }: StudentTableProps) {
   const { dict, fmt } = useI18n();
@@ -74,6 +77,28 @@ export function StudentTable({
   const [query, setQuery] = useState(searchParams.get('q') ?? '');
   const [registerOpen, setRegisterOpen] = useState(openRegisterInitially);
   const [paymentStudent, setPaymentStudent] = useState<Student | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+
+  const statusFilter = searchParams.get('status') ?? '';
+  const canBulkDelete =
+    role === 'SUPER_ADMIN' && (statusFilter === 'ARCHIVED' || statusFilter === 'CANCELLED');
+  const deletableStudents = canBulkDelete
+    ? students.filter((s) => s.status === 'ARCHIVED' || s.status === 'CANCELLED')
+    : [];
+  const deletableIds = new Set(deletableStudents.map((s) => s.id));
+  const activeSelectedIds = selectedIds.filter((id) => deletableIds.has(id));
+  const selectedStudents = deletableStudents.filter((s) => activeSelectedIds.includes(s.id));
+
+  function toggleAllDeletable(checked: boolean) {
+    setSelectedIds(checked ? deletableStudents.map((s) => s.id) : []);
+  }
+
+  function toggleOneDeletable(id: string) {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  }
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -121,14 +146,28 @@ export function StudentTable({
           </h1>
           <p className="page-subtitle">{dict.students.rosterSubtitle}</p>
         </div>
-        <button
-          type="button"
-          onClick={() => setRegisterOpen(true)}
-          className="btn-primary h-10 self-start sm:self-auto"
-        >
-          <UserPlus className="h-4 w-4" aria-hidden="true" />
-          <span>{dict.students.registerTrainee}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {canBulkDelete && activeSelectedIds.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setBulkDeleteOpen(true)}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-rose-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              <span>
+                {fmt(dict.students.permanentDeleteSelected, { count: activeSelectedIds.length })}
+              </span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setRegisterOpen(true)}
+            className="btn-primary h-10"
+          >
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
+            <span>{dict.students.registerTrainee}</span>
+          </button>
+        </div>
       </div>
 
       <div className="card-elevated flex flex-wrap items-center gap-2.5 p-3.5">
@@ -241,6 +280,20 @@ export function StudentTable({
             <table className="w-full text-left text-[12.5px]">
               <thead className="table-head">
                 <tr>
+                  {canBulkDelete && (
+                    <th scope="col" className="w-11 px-4 py-3.5">
+                      <input
+                        type="checkbox"
+                        aria-label={dict.students.selectAllOnPageAria}
+                        checked={
+                          deletableStudents.length > 0 &&
+                          activeSelectedIds.length === deletableStudents.length
+                        }
+                        onChange={(e) => toggleAllDeletable(e.target.checked)}
+                        className="h-4 w-4 rounded border-slate-300 accent-rose-600"
+                      />
+                    </th>
+                  )}
                   <th scope="col" className="px-4 py-3.5">
                     {dict.students.columns.code}
                   </th>
@@ -283,6 +336,17 @@ export function StudentTable({
                         : 'table-row'
                     }
                   >
+                    {canBulkDelete && (
+                      <td className="px-4 py-3.5">
+                        <input
+                          type="checkbox"
+                          aria-label={fmt(dict.students.selectTraineeAria, { code: s.studentId })}
+                          checked={activeSelectedIds.includes(s.id)}
+                          onChange={() => toggleOneDeletable(s.id)}
+                          className="h-4 w-4 rounded border-slate-300 accent-rose-600"
+                        />
+                      </td>
+                    )}
                     <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-semibold text-[#0f1528]">
                       <Link
                         href={`/students/${s.id}`}
@@ -383,7 +447,17 @@ export function StudentTable({
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
+                  <div className="flex min-w-0 items-start gap-2.5">
+                    {canBulkDelete && (
+                      <input
+                        type="checkbox"
+                        aria-label={fmt(dict.students.selectTraineeAria, { code: s.studentId })}
+                        checked={activeSelectedIds.includes(s.id)}
+                        onChange={() => toggleOneDeletable(s.id)}
+                        className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 accent-rose-600"
+                      />
+                    )}
+                    <div className="min-w-0">
                     <Link
                       href={`/students/${s.id}`}
                       className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0f1528] hover:text-[#5138ee]"
@@ -398,6 +472,7 @@ export function StudentTable({
                         : ''}{' '}
                       · {formatAddisDate(s.registeredAt)}
                     </p>
+                  </div>
                   </div>
                   <div className="flex flex-col items-end gap-1">
                     <StatusPill status={s.status} />
@@ -486,6 +561,15 @@ export function StudentTable({
         student={paymentStudent}
         todayDate={todayDate}
         onClose={() => setPaymentStudent(null)}
+      />
+      <PermanentDeleteDialog
+        targets={selectedStudents}
+        open={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        onSuccess={() => {
+          setBulkDeleteOpen(false);
+          setSelectedIds([]);
+        }}
       />
     </div>
   );

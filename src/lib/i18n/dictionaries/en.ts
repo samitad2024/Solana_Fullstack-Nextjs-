@@ -309,6 +309,9 @@ export const en = {
     rejectedPaymentSingle: 'Payment rejected',
     rejectedPaymentCount: '{count} payments rejected',
     rejectedPaymentTooltip: '{count} rejected payment(s) — open trainee to review reason',
+    permanentDeleteSelected: 'Permanently Delete ({count})',
+    selectAllOnPageAria: 'Select all trainees on this page',
+    selectTraineeAria: 'Select trainee {code}',
     paymentsDisabledForStatus: 'Payments disabled for {status} trainees',
     registerDialog: {
       title: 'Register New Trainee',
@@ -346,12 +349,47 @@ export const en = {
       archivedOn: 'Archived {date}',
       moveToCocReady: 'Move to COC Ready',
       revertToActive: 'Revert to Active',
+      restoreToActive: 'Restore to Active',
+      archiveTrainee: 'Archive',
+      cancelTrainee: 'Cancel trainee',
       confirmMoveTitle: 'Move {code} to COC Ready?',
       confirmRevertTitle: 'Revert {code} to Active?',
+      confirmRestoreTitle: 'Restore {code} to Active?',
+      confirmArchiveTitle: 'Archive {code}?',
+      confirmCancelTitle: 'Cancel {code}?',
+      archiveWarning:
+        'Archiving removes this trainee from the active roster and blocks new payments. Existing verified payments remain in Financial Reports.',
+      cancelWarning:
+        'Cancelling marks this registration as cancelled and blocks new payments. Existing verified payments remain in Financial Reports.',
       outstandingWarning:
         'Warning: Trainee still has {remaining} remaining ({pending} pending). Confirm to proceed.',
       confirmStatusChange: 'Confirm lifecycle status change for {name}.',
       movedToast: 'Trainee {code} moved to {status}.',
+    },
+    dangerZone: {
+      title: 'Danger Zone',
+      subtitle:
+        'Permanently remove this {status} trainee record. Personal details will be erased forever. Existing payment records remain in Financial Reports labeled as Purged.',
+      button: 'Permanently Delete Trainee',
+    },
+    permanentDelete: {
+      titleSingle: 'Permanently Delete Trainee',
+      titleBulk: 'Permanently Delete {count} Trainees',
+      warningTitle: 'Irreversible Permanent Deletion',
+      warningBody:
+        'This action cannot be undone. Personal trainee records (names, phones, emergency contacts) will be permanently erased. Existing verified/rejected payment records stay intact in Financial Reports labeled as Purged.',
+      pendingBlockedTitle: 'Deletion Blocked — Pending Payments Exist',
+      pendingBlockedBody:
+        'Verify or reject pending payments for {codes} before permanently deleting.',
+      summaryTrainees: 'Trainees to delete',
+      summaryVerifiedKept: 'Verified paid (kept as Purged)',
+      summaryOutstanding: 'Remaining balance',
+      confirmationLabel: 'Type {phrase} to confirm',
+      passwordLabel: 'Super Admin password',
+      passwordPlaceholder: 'Enter your password to authorize deletion',
+      submit: 'Permanently Delete',
+      deletedSingleToast: 'Trainee {code} permanently deleted ({retained} payment(s) retained as Purged).',
+      deletedBulkToast: '{count} trainees permanently deleted ({retained} payment(s) retained as Purged).',
     },
     ledger: {
       totalCourseFee: 'Total Course Fee',

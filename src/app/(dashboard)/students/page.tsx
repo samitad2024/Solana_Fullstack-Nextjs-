@@ -5,6 +5,7 @@ import { StudentTable } from '@/components/students/student-table';
 import { StudentsSkeleton } from '@/components/ui/skeletons';
 import { createContainer } from '@/infrastructure/container';
 import { todayInAddis } from '@/lib/format/date';
+import { getSession } from '@/server/auth/get-session';
 
 async function StudentsContent({
   searchParams,
@@ -27,7 +28,8 @@ async function StudentsContent({
   });
 
   const container = createContainer();
-  const [paged, provisionalCode] = await Promise.all([
+  const [session, paged, provisionalCode] = await Promise.all([
+    getSession(),
     container.getStudents.execute(
       {
         ...(parsed.q ? { search: parsed.q } : {}),
@@ -53,6 +55,7 @@ async function StudentsContent({
       totalPages={paged.totalPages}
       provisionalCode={provisionalCode}
       todayDate={todayInAddis()}
+      role={session?.user.role ?? 'SUB_ADMIN'}
       openRegisterInitially={getStr('register') === '1'}
     />
   );

@@ -8,6 +8,7 @@ import type {
   createSubAdminSchema,
   loginSchema,
   paymentFiltersSchema,
+  permanentDeleteStudentsSchema,
   purgeStudentsSchema,
   rejectPaymentSchema,
   studentFiltersSchema,
@@ -85,6 +86,7 @@ export type CreateSubAdminDTO = z.infer<typeof createSubAdminSchema>;
 export type UpdateStudentStatusDTO = z.infer<typeof updateStudentStatusSchema>;
 export type RejectPaymentDTO = z.infer<typeof rejectPaymentSchema>;
 export type PurgeStudentsDTO = z.infer<typeof purgeStudentsSchema>;
+export type PermanentDeleteStudentsDTO = z.infer<typeof permanentDeleteStudentsSchema>;
 export type ArchiveStudentsDTO = z.infer<typeof archiveStudentsSchema>;
 export type StudentFiltersQueryDTO = z.infer<typeof studentFiltersSchema>;
 export type PaymentFiltersDTO = z.infer<typeof paymentFiltersSchema>;
