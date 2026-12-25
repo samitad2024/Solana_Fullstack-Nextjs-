@@ -42,6 +42,7 @@ export interface Student {
   remainingBalance: string;
   verifiedPaidAmount: string;
   pendingPaidAmount: string;
+  rejectedPaymentCount?: number;
   isOverpaid: boolean;
   overpaidAmount: string;
   createdAt: string;
@@ -52,6 +53,7 @@ export interface Student {
 export interface StudentLedgerTotals {
   verifiedPaidAmount: string;
   pendingPaidAmount: string;
+  rejectedPaymentCount?: number;
 }
 
 /**
@@ -75,6 +77,9 @@ export function enrichStudentWithTotals(
     ...(payments !== undefined ? { payments: [...payments] } : {}),
     verifiedPaidAmount: verifiedPaid,
     pendingPaidAmount: pendingPaid,
+    ...(totals.rejectedPaymentCount !== undefined
+      ? { rejectedPaymentCount: totals.rejectedPaymentCount }
+      : {}),
     remainingBalance,
     isOverpaid,
     overpaidAmount,
@@ -83,23 +88,43 @@ export function enrichStudentWithTotals(
 
 /**
  * Pure domain calculation: derives authoritative verified paid, pending paid,
+ * unresolved rejected payment count (cleared once a subsequent payment is verified),
  * remaining balance, and overpayment state from a student's payment ledger.
  */
 export function enrichStudentWithLedger(student: Student, payments: Payment[]): Student {
   let verifiedPaid = Money.zero();
   let pendingPaid = Money.zero();
+  let latestVerifiedMs: number | null = null;
 
   for (const p of payments) {
     if (p.verificationStatus === 'VERIFIED') {
       verifiedPaid = Money.add(verifiedPaid, p.paidAmount);
+      const ts = Date.parse(p.verifiedAt ?? p.updatedAt);
+      if (Number.isFinite(ts) && (latestVerifiedMs === null || ts > latestVerifiedMs)) {
+        latestVerifiedMs = ts;
+      }
     } else if (p.verificationStatus === 'PENDING') {
       pendingPaid = Money.add(pendingPaid, p.paidAmount);
     }
   }
 
+  let rejectedPaymentCount = 0;
+  for (const p of payments) {
+    if (p.verificationStatus === 'REJECTED') {
+      const ts = Date.parse(p.verifiedAt ?? p.updatedAt);
+      if (latestVerifiedMs === null || !Number.isFinite(ts) || ts > latestVerifiedMs) {
+        rejectedPaymentCount += 1;
+      }
+    }
+  }
+
   return enrichStudentWithTotals(
     student,
-    { verifiedPaidAmount: verifiedPaid, pendingPaidAmount: pendingPaid },
+    {
+      verifiedPaidAmount: verifiedPaid,
+      pendingPaidAmount: pendingPaid,
+      rejectedPaymentCount,
+    },
     payments,
   );
 }

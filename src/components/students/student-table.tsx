@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ChevronDown, Loader2, Search, UserPlus, Users, Wallet } from 'lucide-react';
+import { ChevronDown, Loader2, Search, UserPlus, Users, Wallet, XCircle } from 'lucide-react';
 import type { Student } from '@/domain/entities';
 import { getStudentFullName } from '@/domain/entities';
 import { useI18n } from '@/components/i18n/i18n-provider';
@@ -271,8 +271,18 @@ export function StudentTable({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#eef2f6]">
-                {students.map((s) => (
-                  <tr key={s.id} className="table-row">
+                {students.map((s) => {
+                  const rejectedCount = s.rejectedPaymentCount ?? 0;
+                  const hasRejected = rejectedCount > 0;
+                  return (
+                  <tr
+                    key={s.id}
+                    className={
+                      hasRejected
+                        ? 'bg-rose-50/40 transition-colors hover:bg-rose-50/75 shadow-[inset_3px_0_0_#e11d48]'
+                        : 'table-row'
+                    }
+                  >
                     <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-semibold text-[#0f1528]">
                       <Link
                         href={`/students/${s.id}`}
@@ -301,7 +311,27 @@ export function StudentTable({
                       {formatAddisDate(s.registeredAt)}
                     </td>
                     <td className="px-4 py-3.5">
-                      <StatusPill status={s.status} />
+                      <div className="flex flex-col items-start gap-1">
+                        <StatusPill status={s.status} />
+                        {hasRejected && (
+                          <Link
+                            href={`/students/${s.id}`}
+                            title={fmt(dict.students.rejectedPaymentTooltip, {
+                              count: rejectedCount,
+                            })}
+                            className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10.5px] font-semibold text-rose-700 transition hover:bg-rose-100"
+                          >
+                            <XCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            <span>
+                              {rejectedCount === 1
+                                ? dict.students.rejectedPaymentSingle
+                                : fmt(dict.students.rejectedPaymentCount, {
+                                    count: rejectedCount,
+                                  })}
+                            </span>
+                          </Link>
+                        )}
+                      </div>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5 text-right font-mono text-xs text-slate-700 tabular-nums">
                       {formatETB(s.totalFee)}
@@ -335,14 +365,23 @@ export function StudentTable({
                       </button>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
 
           <div className="divide-y divide-[#eef2f6] md:hidden">
-            {students.map((s) => (
-              <div key={s.id} className="space-y-3 p-4 text-xs">
+            {students.map((s) => {
+              const rejectedCount = s.rejectedPaymentCount ?? 0;
+              const hasRejected = rejectedCount > 0;
+              return (
+              <div
+                key={s.id}
+                className={`space-y-3 p-4 text-xs ${
+                  hasRejected ? 'bg-rose-50/40 shadow-[inset_3px_0_0_#e11d48]' : ''
+                }`}
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <Link
@@ -357,7 +396,24 @@ export function StudentTable({
                       {formatAddisDate(s.registeredAt)}
                     </p>
                   </div>
-                  <StatusPill status={s.status} />
+                  <div className="flex flex-col items-end gap-1">
+                    <StatusPill status={s.status} />
+                    {hasRejected && (
+                      <Link
+                        href={`/students/${s.id}`}
+                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10.5px] font-semibold text-rose-700"
+                      >
+                        <XCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span>
+                          {rejectedCount === 1
+                            ? dict.students.rejectedPaymentSingle
+                            : fmt(dict.students.rejectedPaymentCount, {
+                                count: rejectedCount,
+                              })}
+                        </span>
+                      </Link>
+                    )}
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#f8f9fc] px-3 py-2 text-[11.5px]">
                   <div>
@@ -387,7 +443,8 @@ export function StudentTable({
                   <span>{dict.students.recordPayment}</span>
                 </button>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className="flex items-center justify-between border-t border-[#e6eaf2] bg-[#fafbfd] px-5 py-3 text-xs text-slate-500">

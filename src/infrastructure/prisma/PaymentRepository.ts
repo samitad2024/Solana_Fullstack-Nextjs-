@@ -234,27 +234,52 @@ export class PrismaPaymentRepository implements IPaymentRepository {
       return summaries;
     }
 
-    const grouped = await this.db.payment.groupBy({
-      by: ['studentId', 'verificationStatus'],
-      where: {
-        studentId: { in: studentIds },
-        verificationStatus: { in: ['VERIFIED', 'PENDING'] },
-      },
-      _sum: { paidAmount: true },
-    });
+    const rows = await this.db.$queryRaw<
+      Array<{
+        studentId: string;
+        verifiedPaidAmount: string;
+        pendingPaidAmount: string;
+        rejectedPaymentCount: number;
+      }>
+    >`
+      WITH per_student AS (
+        SELECT
+          p.student_id,
+          COALESCE(SUM(p.paid_amount) FILTER (WHERE p.verification_status = 'VERIFIED'), 0)::text AS "verifiedPaidAmount",
+          COALESCE(SUM(p.paid_amount) FILTER (WHERE p.verification_status = 'PENDING'), 0)::text AS "pendingPaidAmount",
+          MAX(COALESCE(p.verified_at, p.updated_at)) FILTER (WHERE p.verification_status = 'VERIFIED') AS "lastVerifiedAt"
+        FROM payments p
+        WHERE p.student_id = ANY(${studentIds}::uuid[])
+        GROUP BY p.student_id
+      ),
+      unresolved_rejected AS (
+        SELECT
+          p.student_id,
+          COUNT(*)::int AS "rejectedPaymentCount"
+        FROM payments p
+        JOIN per_student ps ON ps.student_id = p.student_id
+        WHERE p.verification_status = 'REJECTED'
+          AND (
+            ps."lastVerifiedAt" IS NULL
+            OR COALESCE(p.verified_at, p.updated_at) > ps."lastVerifiedAt"
+          )
+        GROUP BY p.student_id
+      )
+      SELECT
+        ps.student_id AS "studentId",
+        ps."verifiedPaidAmount",
+        ps."pendingPaidAmount",
+        COALESCE(ur."rejectedPaymentCount", 0)::int AS "rejectedPaymentCount"
+      FROM per_student ps
+      LEFT JOIN unresolved_rejected ur ON ur.student_id = ps.student_id
+    `;
 
-    for (const row of grouped) {
-      if (!row.studentId) continue;
-      const existing = summaries.get(row.studentId) ?? {
-        verifiedPaidAmount: Money.zero(),
-        pendingPaidAmount: Money.zero(),
-      };
-      if (row.verificationStatus === 'VERIFIED') {
-        existing.verifiedPaidAmount = Money.fromPrisma(row._sum.paidAmount);
-      } else if (row.verificationStatus === 'PENDING') {
-        existing.pendingPaidAmount = Money.fromPrisma(row._sum.paidAmount);
-      }
-      summaries.set(row.studentId, existing);
+    for (const row of rows) {
+      summaries.set(row.studentId, {
+        verifiedPaidAmount: Money.fromPrisma(row.verifiedPaidAmount),
+        pendingPaidAmount: Money.fromPrisma(row.pendingPaidAmount),
+        rejectedPaymentCount: Number(row.rejectedPaymentCount ?? 0),
+      });
     }
 
     return summaries;

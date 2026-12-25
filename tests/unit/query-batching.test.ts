@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { GetPaymentsUseCase } from '@/application/use-cases/payments/GetPaymentsUseCase';
 import { GetCOCReadyReportUseCase } from '@/application/use-cases/reporting/GetCOCReadyReportUseCase';
 import { GetStudentsUseCase } from '@/application/use-cases/students/GetStudentsUseCase';
-import type { Payment, Student, User } from '@/domain/entities';
+import { enrichStudentWithLedger, type Payment, type Student, type User } from '@/domain/entities';
 import type {
   IPaymentRepository,
   ISequenceRepository,
@@ -100,7 +100,14 @@ describe('Batched Query Fast Paths', () => {
     const getLedgerSummariesByStudentIds = vi.fn(
       async () =>
         new Map([
-          [s1.id, { verifiedPaidAmount: '20000.00', pendingPaidAmount: '5000.00' }],
+          [
+            s1.id,
+            {
+              verifiedPaidAmount: '20000.00',
+              pendingPaidAmount: '5000.00',
+              rejectedPaymentCount: 2,
+            },
+          ],
         ]),
     );
     const findByStudentId = vi.fn();
@@ -128,6 +135,7 @@ describe('Batched Query Fast Paths', () => {
     expect(findByStudentId).not.toHaveBeenCalled();
     expect(res.data[0]?.verifiedPaidAmount).toBe('20000.00');
     expect(res.data[0]?.pendingPaidAmount).toBe('5000.00');
+    expect(res.data[0]?.rejectedPaymentCount).toBe(2);
     expect(res.data[0]?.remainingBalance).toBe('30000.00');
     expect(res.data[0]?.payments).toBeUndefined();
     expect(res.data[1]?.remainingBalance).toBe('50000.00');
@@ -235,5 +243,48 @@ describe('Batched Query Fast Paths', () => {
     expect(findAllForReport).toHaveBeenCalledWith({ studentScope: 'current' });
     expect(findManyPaginated).not.toHaveBeenCalled();
     expect(result).toHaveLength(1);
+  });
+
+  it('enrichStudentWithLedger clears rejectedPaymentCount once a subsequent payment is verified', () => {
+    const stu = makeStudent('11111111-1111-4111-8111-111111111111', 'SOL-2026-00001');
+
+    // Rejected with only a pending resubmission -> still flagged
+    const pendingResubmission = enrichStudentWithLedger(stu, [
+      makePayment('000001', stu.id, {
+        verificationStatus: 'REJECTED',
+        verifiedAt: '2026-12-10T10:00:00.000Z',
+      }),
+      makePayment('000002', stu.id, {
+        verificationStatus: 'PENDING',
+        verifiedAt: null,
+      }),
+    ]);
+    expect(pendingResubmission.rejectedPaymentCount).toBe(1);
+
+    // Rejected earlier, then resubmitted and verified later -> cleared
+    const resolved = enrichStudentWithLedger(stu, [
+      makePayment('000001', stu.id, {
+        verificationStatus: 'REJECTED',
+        verifiedAt: '2026-12-10T10:00:00.000Z',
+      }),
+      makePayment('000002', stu.id, {
+        verificationStatus: 'VERIFIED',
+        verifiedAt: '2026-12-10T12:00:00.000Z',
+      }),
+    ]);
+    expect(resolved.rejectedPaymentCount).toBe(0);
+
+    // Verified earlier, then a newer payment was rejected -> flagged again
+    const newRejection = enrichStudentWithLedger(stu, [
+      makePayment('000001', stu.id, {
+        verificationStatus: 'VERIFIED',
+        verifiedAt: '2026-12-09T10:00:00.000Z',
+      }),
+      makePayment('000002', stu.id, {
+        verificationStatus: 'REJECTED',
+        verifiedAt: '2026-12-10T10:00:00.000Z',
+      }),
+    ]);
+    expect(newRejection.rejectedPaymentCount).toBe(1);
   });
 });

@@ -306,6 +306,9 @@ export const en = {
     pay: 'Pay',
     verified: 'Verified',
     recordPayment: 'Record payment',
+    rejectedPaymentSingle: 'Payment rejected',
+    rejectedPaymentCount: '{count} payments rejected',
+    rejectedPaymentTooltip: '{count} rejected payment(s) — open trainee to review reason',
     paymentsDisabledForStatus: 'Payments disabled for {status} trainees',
     registerDialog: {
       title: 'Register New Trainee',

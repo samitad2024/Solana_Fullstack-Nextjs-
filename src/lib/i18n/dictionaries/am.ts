@@ -306,6 +306,9 @@ export const am: Dictionary = {
     pay: 'ክፈል',
     verified: 'የተረጋገጠ',
     recordPayment: 'ክፍያ መዝግብ',
+    rejectedPaymentSingle: 'ክፍያ ውድቅ ተደርጓል',
+    rejectedPaymentCount: '{count} ክፍያዎች ውድቅ ተደርገዋል',
+    rejectedPaymentTooltip: '{count} ውድቅ የተደረጉ ክፍያዎች — ምክንያቱን ለማየት ሰልጣኙን ይክፈቱ',
     paymentsDisabledForStatus: '{status} ለሆኑ ሰልጣኞች ክፍያ ተሰናክሏል',
     registerDialog: {
       title: 'አዲስ ሰልጣኝ መዝግብ',
